@@ -137,11 +137,15 @@ class IsoPickBufferTest {
 
       final int size = rendered.image().getWidth();
       final int[] pixels = rendered.image().getRGB(0, 0, size, size, null, 0, size);
-      final int top = Lighting.face(PLANK_TOP, Lighting.TOP, 0, false, Lighting.NO_CONTACT);
+      final int top =
+          IsoStyle.tone(
+              Lighting.face(PLANK_TOP, Lighting.TOP, 0, false, Lighting.NO_CONTACT), false);
       final java.util.@NotNull Set<Integer> wallX = new java.util.HashSet<>();
       for (final int contact :
           new int[] {Lighting.NO_CONTACT, Lighting.CONTACT_NEAR, Lighting.CONTACT_FOOT}) {
-        wallX.add(Lighting.face(PLANK_SIDE, Lighting.POSITIVE_X, 0, false, contact));
+        wallX.add(
+            IsoStyle.tone(
+                Lighting.face(PLANK_SIDE, Lighting.POSITIVE_X, 0, false, contact), false));
       }
       int checkedTops = 0;
       int checkedWalls = 0;

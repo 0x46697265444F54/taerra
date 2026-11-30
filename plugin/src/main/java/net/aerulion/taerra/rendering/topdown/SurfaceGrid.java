@@ -154,6 +154,17 @@ final class SurfaceGrid implements HeightField {
     return taller;
   }
 
+  int drop(
+      final int @NotNull [] heights,
+      final int x,
+      final int z,
+      final int neighborX,
+      final int neighborZ) {
+    return hasData(neighborX, neighborZ)
+        ? heights[index(x, z)] - heights[index(neighborX, neighborZ)]
+        : 0;
+  }
+
   boolean hasData(final int x, final int z) {
     final int gridX = x + this.halo;
     final int gridZ = z + this.halo;

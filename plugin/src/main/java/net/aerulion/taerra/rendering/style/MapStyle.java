@@ -156,6 +156,22 @@ public final class MapStyle {
     return (argb & 0xFF000000) | (red << 16) | (green << 8) | blue;
   }
 
+  public static int tone(final int argb, final float saturation, final float brightness) {
+    final int red = (argb >>> 16) & 0xFF;
+    final int green = (argb >>> 8) & 0xFF;
+    final int blue = argb & 0xFF;
+    final float luma = 0.2126f * red + 0.7152f * green + 0.0722f * blue;
+    return (argb & 0xFF000000)
+        | (channel(red, luma, saturation, brightness) << 16)
+        | (channel(green, luma, saturation, brightness) << 8)
+        | channel(blue, luma, saturation, brightness);
+  }
+
+  private static int channel(
+      final int channel, final float luma, final float saturation, final float brightness) {
+    return Math.clamp(Math.round((luma + (channel - luma) * saturation) * brightness), 0, 255);
+  }
+
   public static int blend(final int from, final int to, final float amount) {
     if (amount <= 0.0f) {
       return from;

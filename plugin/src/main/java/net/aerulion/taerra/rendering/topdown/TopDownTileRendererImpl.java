@@ -95,10 +95,8 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
                 && this.shadowDistance > 0
                 && SunShadow.isShadowed(
                     surface, x, z, surface.surfaceY(index), this.shadowDistance);
-        final int topFace =
-            glows
-                ? Lighting.EMISSIVE
-                : Fluids.isClearWater(blockId) ? Lighting.WATER : Lighting.TOP;
+        final boolean clearWater = Fluids.isClearWater(blockId);
+        final int topFace = glows ? Lighting.EMISSIVE : clearWater ? Lighting.WATER : Lighting.TOP;
         int shaded =
             applyEdgeShading(
                 Lighting.face(baseRgb, topFace, taller, shadowed, Lighting.NO_CONTACT),
@@ -114,6 +112,10 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
         if (underwater && blockColors.alpha() == 255) {
           final int depth = surface.surfaceY(index) - surface.floorY(index);
           shaded = MapStyle.shallow(MapStyle.depthTinted(shaded, depth), depth);
+        }
+        if (!glows) {
+          final float relief = TopDownStyle.relief(surface, shadingHeights, x, z, clearWater);
+          shaded = TopDownStyle.tone(shaded, clearWater, relief);
         }
         if (topColors.alpha() < 255) {
           final int blockX = startBlockX + x;
@@ -146,7 +148,10 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
                 final int depth = behindY - columns.bedY(column);
                 layer = MapStyle.shallow(MapStyle.depthTinted(layer, depth), depth);
               }
-              shaded = Fog.over(shaded, layer);
+              shaded =
+                  Fog.over(
+                      shaded,
+                      behind.emitsLight() ? layer : TopDownStyle.tone(layer, waterBehind, 1.0f));
             }
           }
         }
@@ -230,9 +235,8 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
       final int @NotNull [] heights,
       final int x,
       final int z) {
-    final int current = heights[surface.index(x, z)];
-    final int dropX = surface.hasData(x + 1, z) ? current - heights[surface.index(x + 1, z)] : 0;
-    final int dropZ = surface.hasData(x, z + 1) ? current - heights[surface.index(x, z + 1)] : 0;
+    final int dropX = surface.drop(heights, x, z, x + 1, z);
+    final int dropZ = surface.drop(heights, x, z, x, z + 1);
     if (dropX <= 0 && dropZ <= 0) {
       return litTop;
     }

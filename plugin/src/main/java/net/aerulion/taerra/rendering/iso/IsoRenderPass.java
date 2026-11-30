@@ -237,12 +237,14 @@ final class IsoRenderPass {
     final int layer =
         surfaceY == NO_WATER
             ? color
-            : submergedExtra == 0
-                ? MapStyle.shallow(
-                    MapStyle.underwater(color, this.waterColor[index], surfaceY - blockY),
-                    surfaceY - blockY)
-                : MapStyle.underwater(
-                    color, this.waterColor[index], surfaceY - blockY + submergedExtra);
+            : IsoStyle.tone(
+                submergedExtra == 0
+                    ? MapStyle.shallow(
+                        MapStyle.underwater(color, this.waterColor[index], surfaceY - blockY),
+                        surfaceY - blockY)
+                    : MapStyle.underwater(
+                        color, this.waterColor[index], surfaceY - blockY + submergedExtra),
+                true);
     this.pixels[index] = foreground == 0 ? layer : Fog.over(foreground, layer);
     if (foreground == 0) {
       if (surfaceY == NO_WATER) {
@@ -313,7 +315,8 @@ final class IsoRenderPass {
         this.misted || this.overlays.length > 0 ? new int[this.pixels.length] : null;
     for (int index = 0; index < this.pixels.length; index++) {
       if ((this.pixels[index] >>> 24) < 255 && this.waterSurface[index] != NO_WATER) {
-        final int water = MapStyle.depthTinted(this.waterColor[index], Integer.MAX_VALUE);
+        final int water =
+            IsoStyle.tone(MapStyle.depthTinted(this.waterColor[index], Integer.MAX_VALUE), true);
         this.pixels[index] = this.pixels[index] == 0 ? water : Fog.over(this.pixels[index], water);
       }
       if (unveiled != null) {

@@ -64,6 +64,10 @@ class TopDownTileRendererTest {
           };
 
   private static int lit(final int topColor) {
+    return TopDownStyle.tone(lighting(topColor), false, 1.0f);
+  }
+
+  private static int lighting(final int topColor) {
     return Lighting.face(topColor, Lighting.TOP, 0, false, Lighting.NO_CONTACT);
   }
 
@@ -253,6 +257,22 @@ class TopDownTileRendererTest {
         lit(GRASS_TOP), outInTheOpen, "open ground well past the step keeps the plain top color");
     assertTrue(
         brightness(atTheFoot) < brightness(outInTheOpen), "the foot of the step should be darker");
+  }
+
+  @Test
+  void singleBlockStepsCreateContrastingEdges() {
+    final int[] pixels = render(stepDownAt(8, 1));
+    final int flat = pixels[4 * TILE_SIZE + 4];
+    final int edge = pixels[4 * TILE_SIZE + 8];
+    assertTrue(brightness(flat) - brightness(edge) > 12.0);
+
+    final int[] uphill =
+        render(
+            world((chunk, x, z) -> {
+              chunk.addRun(x < 8 ? GROUND_Y - 1 : GROUND_Y, 0, BlockType.GRASS_BLOCK);
+              chunk.completeColumn(null, null);
+            }));
+    assertTrue(brightness(uphill[4 * TILE_SIZE + 8]) > brightness(flat));
   }
 
   @Test

@@ -438,16 +438,18 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
                         this.topFaceWeight),
                     runTopY - chunk.bedY(columnIndex))
                 : topColor;
-        drawTopFace(
-            pass,
-            originColumn,
-            runTopRow,
+        final int litColor =
             Lighting.face(
                 faceColor,
                 topGlows ? Lighting.EMISSIVE : water ? Lighting.WATER : Lighting.TOP,
                 water ? 0 : taller,
                 shadowed,
-                Lighting.NO_CONTACT),
+                Lighting.NO_CONTACT);
+        drawTopFace(
+            pass,
+            originColumn,
+            runTopRow,
+            depthShadedWater || topGlows ? litColor : IsoStyle.tone(litColor, water),
             rotatedX + rotatedZ,
             runTopY,
             depthShadedWater);
@@ -578,11 +580,12 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
       final int blockId,
       final int rawColor,
       final int taller,
-      final boolean water,
+      final boolean depthShadedWater,
       final boolean glows,
       final int frontX,
       final int frontZ) {
 
+    final boolean clearWater = Fluids.isClearWater(blockId);
     final int firstOffset = positiveX ? 0 : this.projection.firstColumnOffset();
     final int lastOffset = positiveX ? this.projection.lastColumnOffset() : -1;
     final int face =
@@ -607,7 +610,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
               ? Math.max(runBottomY, neighbor.runTopY(occluder) + 1)
               : runBottomY;
       int spanBottomY = exposedBottomY;
-      if (!water
+      if (!depthShadedWater
           && !glows
           && occluder < lastOccluder
           && neighbor.runTopY(occluder) + 1 == exposedBottomY) {
@@ -637,6 +640,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
             Lighting.CONTACT_FOOT,
             ground,
             false,
+            clearWater,
             frontX,
             frontZ);
         if (y > exposedBottomY) {
@@ -655,6 +659,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
               Lighting.CONTACT_NEAR,
               ground,
               false,
+              clearWater,
               frontX,
               frontZ);
         }
@@ -675,7 +680,8 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
             taller,
             Lighting.NO_CONTACT,
             0,
-            water,
+            depthShadedWater,
+            clearWater,
             frontX,
             frontZ);
       }
@@ -744,6 +750,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
       final int contact,
       final int ground,
       final boolean water,
+      final boolean clearWater,
       final int frontX,
       final int frontZ) {
     if (water || face == Lighting.EMISSIVE) {
@@ -784,16 +791,18 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
       final int color =
           bandRow + this.projection.blockScreenHeight() < 0 && y != topY
               ? spanColor
-              : Lighting.bounce(
-                  Lighting.face(
+              : IsoStyle.tone(
+                  Lighting.bounce(
+                      Lighting.face(
+                          rawColor,
+                          face,
+                          enclosure(pass, rays, frontX, y, frontZ),
+                          face == Lighting.POSITIVE_X && sunBlocked(pass, frontX, y, frontZ),
+                          contact),
                       rawColor,
-                      face,
-                      enclosure(pass, rays, frontX, y, frontZ),
-                      face == Lighting.POSITIVE_X && sunBlocked(pass, frontX, y, frontZ),
-                      contact),
-                  rawColor,
-                  ground,
-                  ground == 0 ? Lighting.NO_CONTACT : contact);
+                      ground,
+                      ground == 0 ? Lighting.NO_CONTACT : contact),
+                  clearWater);
       if (y == topY) {
         spanColor = color;
       } else if (color != spanColor) {

@@ -94,23 +94,35 @@ class IsoTileRendererTest {
   }
 
   private static int lit(final int topColor) {
-    return Lighting.face(topColor, Lighting.TOP, 0, false, Lighting.NO_CONTACT);
+    return litFace(topColor, Lighting.TOP, 0, false, Lighting.NO_CONTACT);
+  }
+
+  private static int litFace(
+      final int color,
+      final int face,
+      final int taller,
+      final boolean shadowed,
+      final int contact) {
+    return IsoStyle.tone(Lighting.face(color, face, taller, shadowed, contact), false);
   }
 
   private static int[] wall(final int sideColor, final int face) {
     return new int[] {
-      Lighting.face(sideColor, face, 0, false, Lighting.NO_CONTACT),
+      litFace(sideColor, face, 0, false, Lighting.NO_CONTACT),
       foot(sideColor, face, Lighting.CONTACT_NEAR),
       foot(sideColor, face, Lighting.CONTACT_FOOT)
     };
   }
 
   private static int foot(final int sideColor, final int face, final int contact) {
-    return Lighting.bounce(
-        Lighting.face(sideColor, face, 0, false, contact),
-        sideColor,
-        Lighting.face(STONE_TOP, Lighting.TOP, 0, face == Lighting.POSITIVE_Z, Lighting.NO_CONTACT),
-        contact);
+    return IsoStyle.tone(
+        Lighting.bounce(
+            Lighting.face(sideColor, face, 0, false, contact),
+            sideColor,
+            Lighting.face(
+                STONE_TOP, Lighting.TOP, 0, face == Lighting.POSITIVE_Z, Lighting.NO_CONTACT),
+            contact),
+        false);
   }
 
   private static boolean containsWall(
@@ -175,8 +187,7 @@ class IsoTileRendererTest {
   private static boolean containsTop(
       final int @NotNull [] pixels, final int color, final boolean shadowed) {
     for (int taller = 0; taller <= 8; taller++) {
-      if (contains(
-          pixels, Lighting.face(color, Lighting.TOP, taller, shadowed, Lighting.NO_CONTACT))) {
+      if (contains(pixels, litFace(color, Lighting.TOP, taller, shadowed, Lighting.NO_CONTACT))) {
         return true;
       }
     }
@@ -275,8 +286,8 @@ class IsoTileRendererTest {
     for (final int contact :
         new int[] {Lighting.NO_CONTACT, Lighting.CONTACT_NEAR, Lighting.CONTACT_FOOT}) {
       assertNotEquals(
-          Lighting.face(PLANK_SIDE, Lighting.POSITIVE_X, 0, false, contact),
-          Lighting.face(PLANK_SIDE, Lighting.POSITIVE_Z, 0, false, contact),
+          litFace(PLANK_SIDE, Lighting.POSITIVE_X, 0, false, contact),
+          litFace(PLANK_SIDE, Lighting.POSITIVE_Z, 0, false, contact),
           "the two side faces must not share a shade");
     }
     assertTrue(
@@ -463,10 +474,12 @@ class IsoTileRendererTest {
 
     final int[] pixels = renderTileAt(world, SUBJECT_X, SUBJECT_Z, GROUND_Y + 1);
     final int wetWall =
-        MapStyle.underwater(
-            foot(STONE_SIDE, Lighting.POSITIVE_X, Lighting.CONTACT_FOOT),
-            Lighting.face(STONE_TOP, Lighting.WATER, 0, false, Lighting.NO_CONTACT),
-            1);
+        IsoStyle.tone(
+            MapStyle.underwater(
+                foot(STONE_SIDE, Lighting.POSITIVE_X, Lighting.CONTACT_FOOT),
+                Lighting.face(STONE_TOP, Lighting.WATER, 0, false, Lighting.NO_CONTACT),
+                1),
+            true);
     assertTrue(
         contains(pixels, wetWall), "the shore's underwater side should be drawn through the water");
     assertFalse(
@@ -550,7 +563,7 @@ class IsoTileRendererTest {
     assertTrue(contains(pixels, lit(PLANK_TOP)), "the roof should be drawn unoccluded");
 
     assertTrue(
-        contains(pixels, Lighting.face(PLANK_TOP, Lighting.TOP, 5, false, Lighting.NO_CONTACT)),
+        contains(pixels, litFace(PLANK_TOP, Lighting.TOP, 5, false, Lighting.NO_CONTACT)),
         "the floor under the roof should be darkened by the ground standing over it");
   }
 
@@ -607,12 +620,10 @@ class IsoTileRendererTest {
 
     final int[] pixels = renderWithShadows(world, GROUND_Y + 8);
     assertTrue(
-        contains(
-            pixels, Lighting.face(PLANK_SIDE, Lighting.POSITIVE_X, 0, false, Lighting.NO_CONTACT)),
+        contains(pixels, litFace(PLANK_SIDE, Lighting.POSITIVE_X, 0, false, Lighting.NO_CONTACT)),
         "the top of the pillar's sunlit face should be in the sun");
     assertTrue(
-        contains(
-            pixels, Lighting.face(PLANK_SIDE, Lighting.POSITIVE_X, 0, true, Lighting.NO_CONTACT)),
+        contains(pixels, litFace(PLANK_SIDE, Lighting.POSITIVE_X, 0, true, Lighting.NO_CONTACT)),
         "its foot should be in the wall's shadow");
   }
 
@@ -635,8 +646,7 @@ class IsoTileRendererTest {
           builder.addRun(GROUND_Y, MIN_WORLD_Y, BlockType.STONE);
         });
 
-    final int cornered =
-        Lighting.face(PLANK_SIDE, Lighting.POSITIVE_X, 3, false, Lighting.NO_CONTACT);
+    final int cornered = litFace(PLANK_SIDE, Lighting.POSITIVE_X, 3, false, Lighting.NO_CONTACT);
     assertTrue(
         contains(renderTileAt(corner, SUBJECT_X, SUBJECT_Z, GROUND_Y + 10), cornered),
         "the corner wall sees the other wall along it and darkens");
