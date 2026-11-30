@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -93,14 +94,30 @@ final class StaticFileFilter extends HttpFilter {
             if (in == null) {
               return null;
             }
-            final byte[] bytes =
-                WebLanguages.merge(this.dataFolder, this.logger, key, in.readAllBytes());
+            final byte[] bytes = resolveBytes(key, in.readAllBytes());
             return new StaticFile(
                 bytes, type.startsWith("text/") ? type + ";charset=utf-8" : type, hash(bytes));
           } catch (final IOException e) {
             return null;
           }
         });
+  }
+
+  private byte @NotNull [] resolveBytes(
+      final @NotNull String path, final byte @NotNull [] bundled) {
+    if (!"/css/custom.css".equals(path)) {
+      return WebLanguages.merge(this.dataFolder, this.logger, path, bundled);
+    }
+    final Path override = this.dataFolder.resolve("web/css/custom.css");
+    if (!Files.exists(override)) {
+      return bundled;
+    }
+    try {
+      return Files.readAllBytes(override);
+    } catch (final IOException exception) {
+      this.logger.warning("Could not read web/css/custom.css: " + exception.getMessage());
+      return bundled;
+    }
   }
 
   record StaticFile(byte @NotNull [] bytes, @NotNull String type, @Nullable String etag) {}

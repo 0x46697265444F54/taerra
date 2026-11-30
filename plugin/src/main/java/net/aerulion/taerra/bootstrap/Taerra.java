@@ -211,6 +211,9 @@ public final class Taerra extends JavaPlugin {
       final @NotNull BlockDataStore blockDataStore = new BlockDataStoreImpl(getLogger());
       final @NotNull ColorSettings colorSettings = ColorSettings.load(this);
       WebLanguages.install(this);
+      if (!getDataFolder().toPath().resolve("web/css/custom.css").toFile().exists()) {
+        saveResource("web/css/custom.css", false);
+      }
       final @NotNull MapColorResolver colorResolver =
           new MapColorResolverImpl(
               getLogger(), blockDataStore, new BiomeTintMapperImpl(colorSettings), colorSettings);
