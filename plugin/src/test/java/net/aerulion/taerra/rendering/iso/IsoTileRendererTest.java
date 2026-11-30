@@ -285,6 +285,46 @@ class IsoTileRendererTest {
   }
 
   @Test
+  void translucentFacesShowOpaqueTerrainBehindThem() {
+    final MapColorResolver colors =
+        type -> {
+          final BlockColors base = COLORS.colorsOf(type);
+          if (type != BlockType.OAK_PLANKS) {
+            return base;
+          }
+          return new BlockColors() {
+            @Override
+            public int alpha() {
+              return 128;
+            }
+
+            @Override
+            public int topColor(final @Nullable TintColors tint) {
+              return (base.topColor(tint) & 0xFFFFFF) | 0x80000000;
+            }
+
+            @Override
+            public int sideColor(final @Nullable TintColors tint) {
+              return (base.sideColor(tint) & 0xFFFFFF) | 0x80000000;
+            }
+          };
+        };
+    final TestWorld world =
+        new TestWorld(true).raise(SUBJECT_X, SUBJECT_Z, GROUND_Y + 1, GROUND_Y + 1);
+    final int[] pixels =
+        renderTileAt(
+            new IsoTileRendererImpl(colors),
+            MapRotation.R0,
+            world,
+            SUBJECT_X,
+            SUBJECT_Z,
+            GROUND_Y + 1);
+
+    assertTrue(contains(pixels, Fog.over(lit(0x8080C040), lit(STONE_TOP))));
+    assertTrue(Arrays.stream(pixels).allMatch(pixel -> (pixel >>> 24) == 255));
+  }
+
+  @Test
   @DisplayName("a cap colors the top face without extruding as a cube")
   void capColorsTheTopFaceOnly() {
     final @NotNull TestWorld world = new TestWorld(true).cap(SUBJECT_X, SUBJECT_Z, BlockType.TORCH);

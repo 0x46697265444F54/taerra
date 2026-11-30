@@ -182,8 +182,8 @@ final class IsoRenderPass {
     if (firstRow >= this.paintedFrom[x] || lastRow + 1 < this.paintedFrom[x]) {
       return;
     }
-    int row = firstRow;
-    while (row > 0 && this.pixels[(row - 1) * this.size + x] != 0) {
+    int row = this.paintedFrom[x];
+    while (row > 0 && (this.pixels[(row - 1) * this.size + x] >>> 24) == 255) {
       row--;
     }
     this.paintedFrom[x] = row;
@@ -213,11 +213,13 @@ final class IsoRenderPass {
   }
 
   void wet(final int index, final int color, final int surfaceY) {
-    if (this.pixels[index] == 0 && this.waterSurface[index] == NO_WATER) {
+    if ((this.pixels[index] >>> 24) < 255 && this.waterSurface[index] == NO_WATER) {
       this.waterSurface[index] = surfaceY;
       this.waterColor[index] = color;
-      veiled(index);
-      this.veilY[index] = surfaceY;
+      if (this.pixels[index] == 0) {
+        veiled(index);
+        this.veilY[index] = surfaceY;
+      }
     }
   }
 
@@ -227,11 +229,12 @@ final class IsoRenderPass {
       final int depth,
       final int blockY,
       final int submergedExtra) {
-    if (this.pixels[index] != 0) {
+    final int foreground = this.pixels[index];
+    if ((foreground >>> 24) == 255 || (color >>> 24) == 0) {
       return;
     }
     final int surfaceY = this.waterSurface[index];
-    this.pixels[index] =
+    final int layer =
         surfaceY == NO_WATER
             ? color
             : submergedExtra == 0
@@ -240,13 +243,16 @@ final class IsoRenderPass {
                     surfaceY - blockY)
                 : MapStyle.underwater(
                     color, this.waterColor[index], surfaceY - blockY + submergedExtra);
-    if (surfaceY == NO_WATER) {
-      veiled(index);
-      this.veilY[index] = blockY;
-    }
-    if (this.pickDepth != null && this.pickHeight != null) {
-      this.pickDepth[index] = depth;
-      this.pickHeight[index] = blockY;
+    this.pixels[index] = foreground == 0 ? layer : Fog.over(foreground, layer);
+    if (foreground == 0) {
+      if (surfaceY == NO_WATER) {
+        veiled(index);
+        this.veilY[index] = blockY;
+      }
+      if (this.pickDepth != null && this.pickHeight != null) {
+        this.pickDepth[index] = depth;
+        this.pickHeight[index] = blockY;
+      }
     }
   }
 
@@ -303,18 +309,15 @@ final class IsoRenderPass {
 
   @NotNull
   RenderedImage finish() {
-    int @Nullable [] unveiled = null;
-    if (this.misted || this.overlays.length > 0) {
-      for (int index = 0; index < this.size * this.size; index++) {
-        if (this.pixels[index] == 0 && this.waterSurface[index] != NO_WATER) {
-          this.pixels[index] = MapStyle.depthTinted(this.waterColor[index], Integer.MAX_VALUE);
-        }
+    final int @Nullable [] unveiled =
+        this.misted || this.overlays.length > 0 ? new int[this.pixels.length] : null;
+    for (int index = 0; index < this.pixels.length; index++) {
+      if ((this.pixels[index] >>> 24) < 255 && this.waterSurface[index] != NO_WATER) {
+        final int water = MapStyle.depthTinted(this.waterColor[index], Integer.MAX_VALUE);
+        this.pixels[index] = this.pixels[index] == 0 ? water : Fog.over(this.pixels[index], water);
       }
-      unveiled = this.pixels.clone();
-    }
-    for (int index = 0; index < this.size * this.size; index++) {
-      if (this.pixels[index] == 0 && this.waterSurface[index] != NO_WATER) {
-        this.pixels[index] = MapStyle.depthTinted(this.waterColor[index], Integer.MAX_VALUE);
+      if (unveiled != null) {
+        unveiled[index] = this.pixels[index];
       }
       if (this.veilMist[index] != Fog.NO_MIST) {
         this.pixels[index] = fog(index, this.pixels[index], this.veilMist[index], false);

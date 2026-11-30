@@ -23,8 +23,18 @@ public final class BiomeTintMapperImpl implements BiomeTintMapper {
 
   private final @NotNull Map<Biome, BiomeColors> biomeColors = new ConcurrentHashMap<>();
 
+  private final @NotNull ColorSettings settings;
+
   public BiomeTintMapperImpl() {
-    super();
+    this(ColorSettings.DEFAULTS);
+  }
+
+  public BiomeTintMapperImpl(final @NotNull ColorSettings settings) {
+    this.settings = settings;
+  }
+
+  private @NotNull BiomeColors colorsOf(final @NotNull Biome biome) {
+    return this.settings.biome(biome.getKey().asString(), BiomeColors.of(biome));
   }
 
   private static @NotNull Map<BlockType, BiomeTint> buildTints() {
@@ -75,12 +85,12 @@ public final class BiomeTintMapperImpl implements BiomeTintMapper {
 
   @Override
   public boolean tintVaries(final @NotNull Biome biome) {
-    return this.biomeColors.computeIfAbsent(biome, BiomeColors::of).swampGrass();
+    return this.biomeColors.computeIfAbsent(biome, this::colorsOf).swampGrass();
   }
 
   @Override
   public @NotNull TintColors tintAt(final @NotNull Biome biome, final int x, final int z) {
-    final @NotNull BiomeColors colors = this.biomeColors.computeIfAbsent(biome, BiomeColors::of);
+    final @NotNull BiomeColors colors = this.biomeColors.computeIfAbsent(biome, this::colorsOf);
     if (!colors.swampGrass()) {
       return colors.tint();
     }

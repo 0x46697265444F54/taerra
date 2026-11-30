@@ -74,6 +74,11 @@ public final class ChunkColumnsBuilder {
   }
 
   public @NotNull ChunkColumns build() {
+    return build(true);
+  }
+
+  @NotNull
+  ChunkColumns build(final boolean compactSolids) {
     if (this.completedColumns != ChunkColumns.COLUMN_COUNT) {
       throw new IllegalStateException(
           "Expected "
@@ -93,7 +98,8 @@ public final class ChunkColumnsBuilder {
       offsets[column] = count;
       final int localX = column >> 4;
       final int localZ = column & 15;
-      final boolean interior = localX > 0 && localX < 15 && localZ > 0 && localZ < 15;
+      final boolean interior =
+          compactSolids && localX > 0 && localX < 15 && localZ > 0 && localZ < 15;
       if (interior) {
         cursors[0] = this.runOffsets[column - 16];
         cursors[1] = this.runOffsets[column + 16];

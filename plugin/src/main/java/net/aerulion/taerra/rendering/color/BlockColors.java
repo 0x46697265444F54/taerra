@@ -8,6 +8,10 @@ public interface BlockColors {
 
   int sideColor(@Nullable TintColors tint);
 
+  default int alpha() {
+    return 255;
+  }
+
   default boolean emitsLight() {
     return false;
   }

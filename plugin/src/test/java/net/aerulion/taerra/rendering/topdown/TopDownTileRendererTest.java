@@ -16,6 +16,7 @@ import net.aerulion.taerra.rendering.color.TintColors;
 import net.aerulion.taerra.rendering.sample.ChunkColumns;
 import net.aerulion.taerra.rendering.sample.ChunkColumnsBuilder;
 import net.aerulion.taerra.rendering.sample.ChunkColumnsSource;
+import net.aerulion.taerra.rendering.style.Fog;
 import net.aerulion.taerra.rendering.style.Lighting;
 import net.aerulion.taerra.rendering.tile.PickBuffer;
 import org.bukkit.block.BlockType;
@@ -33,6 +34,7 @@ class TopDownTileRendererTest {
   private static final int STONE_SIDE = 0xFF606060;
   private static final int GRASS_TOP = 0xFF40A040;
   private static final int WATER_TOP = 0xFF3050C0;
+  private static final int LEAVES_TOP = 0x8040A040;
   private static final int TORCH_TOP = 0xFFFFE000;
 
   private static final @NotNull MapColorResolver COLORS =
@@ -40,11 +42,19 @@ class TopDownTileRendererTest {
           new BlockColors() {
             @Override
             public int topColor(final @Nullable TintColors tint) {
+              if (blockType == BlockType.OAK_LEAVES) {
+                return LEAVES_TOP;
+              }
               return blockType == BlockType.GRASS_BLOCK
                   ? GRASS_TOP
                   : blockType == BlockType.WATER
                       ? WATER_TOP
                       : blockType == BlockType.TORCH ? TORCH_TOP : STONE_TOP;
+            }
+
+            @Override
+            public int alpha() {
+              return blockType == BlockType.OAK_LEAVES ? LEAVES_TOP >>> 24 : 255;
             }
 
             @Override
@@ -112,6 +122,18 @@ class TopDownTileRendererTest {
     for (final int pixel : render(flatGrass())) {
       assertEquals(lit(GRASS_TOP), pixel);
     }
+  }
+
+  @Test
+  void translucentLeavesShowTheGroundBelow() {
+    final int[] pixels =
+        render(
+            world((chunk, x, z) -> {
+              chunk.addRun(GROUND_Y + 4, GROUND_Y + 4, BlockType.OAK_LEAVES);
+              chunk.addRun(GROUND_Y, 0, BlockType.STONE);
+              chunk.completeColumn(null, null);
+            }));
+    assertEquals(Fog.over(lit(LEAVES_TOP), lit(STONE_TOP)), pixels[8 * TILE_SIZE + 8]);
   }
 
   @Test

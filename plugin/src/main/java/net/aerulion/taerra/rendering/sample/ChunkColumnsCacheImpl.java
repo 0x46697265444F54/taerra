@@ -62,6 +62,7 @@ public final class ChunkColumnsCacheImpl implements ChunkColumnsCache {
   private final @NotNull BlockShapeResolver shapes;
   private final @NotNull WorldLimits limits;
   private final @NotNull MapRegions regions;
+  private final boolean compactSolids;
 
   public ChunkColumnsCacheImpl(
       final @NotNull Plugin plugin,
@@ -69,7 +70,16 @@ public final class ChunkColumnsCacheImpl implements ChunkColumnsCache {
       final @NotNull BlockShapeResolver shapes,
       final @NotNull WorldLimits limits,
       final @NotNull MapRegions regions) {
-    super();
+    this(plugin, maximumChunks, shapes, limits, regions, true);
+  }
+
+  public ChunkColumnsCacheImpl(
+      final @NotNull Plugin plugin,
+      final int maximumChunks,
+      final @NotNull BlockShapeResolver shapes,
+      final @NotNull WorldLimits limits,
+      final @NotNull MapRegions regions,
+      final boolean compactSolids) {
     this.plugin = plugin;
     this.cache =
         Caffeine.newBuilder()
@@ -79,6 +89,7 @@ public final class ChunkColumnsCacheImpl implements ChunkColumnsCache {
     this.shapes = shapes;
     this.limits = limits;
     this.regions = regions;
+    this.compactSolids = compactSolids;
   }
 
   private static int takeSnapshots(
@@ -159,7 +170,13 @@ public final class ChunkColumnsCacheImpl implements ChunkColumnsCache {
       columns =
           variant == PLAIN
               ? ColumnRunSampler.sampleChunk(
-                  source, ColumnRunSampler.ceilingY(world), this.shapes, chunkX, chunkZ, limit)
+                  source,
+                  ColumnRunSampler.ceilingY(world),
+                  this.shapes,
+                  chunkX,
+                  chunkZ,
+                  limit,
+                  this.compactSolids)
               : ColumnRunSampler.blockedChunk(
                   source,
                   groundAround(world, provider, chunkX, chunkZ),

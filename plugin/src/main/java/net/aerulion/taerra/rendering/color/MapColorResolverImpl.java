@@ -26,24 +26,45 @@ public final class MapColorResolverImpl implements MapColorResolver {
       final @NotNull Logger logger,
       final @NotNull BlockDataStore blockData,
       final @NotNull BiomeTintMapper biomeTints) {
-    super();
+    this(logger, blockData, biomeTints, ColorSettings.DEFAULTS);
+  }
+
+  public MapColorResolverImpl(
+      final @NotNull Logger logger,
+      final @NotNull BlockDataStore blockData,
+      final @NotNull BiomeTintMapper biomeTints,
+      final @NotNull ColorSettings settings) {
     this.blockData = blockData;
     this.biomeTints = biomeTints;
     for (int id = 0; id < this.colors.length; id++) {
       final @NotNull BlockType blockType = BlockTypes.byId(id);
       final @NotNull BlockRenderData data = blockData.dataFor(blockType);
       final @Nullable BiomeTint tint = biomeTints.tintOf(blockType);
+      final @Nullable ColorSettings.Block override = settings.block(blockType.key().asString());
+      final @Nullable Integer top = override == null ? null : override.top();
+      final @Nullable Integer side = override == null ? null : override.side();
       this.colors[id] =
           new ResolvedColors(
               biomeTints,
-              data.topRgb(),
-              data.sideRgb(),
-              tint,
-              data.tintSide() ? tint : null,
+              top == null ? data.topRgb() : top,
+              side == null ? data.sideRgb() : side,
+              resolveTint(override, top, tint),
+              resolveTint(override, side, data.tintSide() ? tint : null),
+              override == null ? 255 : override.alpha(),
               BlockTypes.handle(blockType).defaultBlockState().getLightEmission()
                   >= MIN_GLOWING_LIGHT);
     }
     reconcileTints(logger);
+  }
+
+  private static @Nullable BiomeTint resolveTint(
+      final @Nullable ColorSettings.Block override,
+      final @Nullable Integer color,
+      final @Nullable BiomeTint fallback) {
+    if (override != null && override.explicitTint()) {
+      return override.tint();
+    }
+    return color == null ? fallback : null;
   }
 
   private void reconcileTints(final @NotNull Logger logger) {
@@ -104,17 +125,20 @@ public final class MapColorResolverImpl implements MapColorResolver {
       int sideRgb,
       @Nullable BiomeTint topTint,
       @Nullable BiomeTint sideTint,
+      int alpha,
       boolean emitsLight)
       implements BlockColors {
 
     @Override
     public int topColor(final @Nullable TintColors tint) {
-      return this.tints.applyBiomeTint(this.topRgb, this.topTint, tint);
+      return (this.alpha << 24)
+          | (this.tints.applyBiomeTint(this.topRgb, this.topTint, tint) & 0xFFFFFF);
     }
 
     @Override
     public int sideColor(final @Nullable TintColors tint) {
-      return this.tints.applyBiomeTint(this.sideRgb, this.sideTint, tint);
+      return (this.alpha << 24)
+          | (this.tints.applyBiomeTint(this.sideRgb, this.sideTint, tint) & 0xFFFFFF);
     }
   }
 }

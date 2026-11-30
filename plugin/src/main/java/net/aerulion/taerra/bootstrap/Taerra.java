@@ -52,6 +52,7 @@ import net.aerulion.taerra.rendering.block.Fluids;
 import net.aerulion.taerra.rendering.color.BiomeTintMapperImpl;
 import net.aerulion.taerra.rendering.color.BlockDataStore;
 import net.aerulion.taerra.rendering.color.BlockDataStoreImpl;
+import net.aerulion.taerra.rendering.color.ColorSettings;
 import net.aerulion.taerra.rendering.color.Colormaps;
 import net.aerulion.taerra.rendering.color.MapColorResolver;
 import net.aerulion.taerra.rendering.color.MapColorResolverImpl;
@@ -207,8 +208,10 @@ public final class Taerra extends JavaPlugin {
       this.translations = Messages.registerTranslations();
 
       final @NotNull BlockDataStore blockDataStore = new BlockDataStoreImpl(getLogger());
+      final @NotNull ColorSettings colorSettings = ColorSettings.load(this);
       final @NotNull MapColorResolver colorResolver =
-          new MapColorResolverImpl(getLogger(), blockDataStore, new BiomeTintMapperImpl());
+          new MapColorResolverImpl(
+              getLogger(), blockDataStore, new BiomeTintMapperImpl(colorSettings), colorSettings);
 
       final @NotNull MapRegions regions = new MapRegions(this);
       final @NotNull PlayerFiles playerFiles = new PlayerFiles(this);
@@ -218,7 +221,12 @@ public final class Taerra extends JavaPlugin {
       final @NotNull WorldLimits worldLimits = new WorldLimits(this);
       final @NotNull ChunkColumnsCache chunkColumnsCache =
           new ChunkColumnsCacheImpl(
-              this, configuration.maxCacheChunks(), blockDataStore, worldLimits, regions);
+              this,
+              configuration.maxCacheChunks(),
+              blockDataStore,
+              worldLimits,
+              regions,
+              !colorSettings.hasTransparentBlocks());
       Fluids.reportUnhandled(this);
 
       final @NotNull TileStorage tileStorage =

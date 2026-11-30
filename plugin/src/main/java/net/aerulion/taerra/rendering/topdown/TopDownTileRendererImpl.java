@@ -11,6 +11,7 @@ import net.aerulion.taerra.rendering.color.BlockColors;
 import net.aerulion.taerra.rendering.color.MapColorResolver;
 import net.aerulion.taerra.rendering.color.TintColors;
 import net.aerulion.taerra.rendering.sample.BiomeBlend;
+import net.aerulion.taerra.rendering.sample.ChunkColumns;
 import net.aerulion.taerra.rendering.sample.ChunkColumnsSource;
 import net.aerulion.taerra.rendering.style.Fog;
 import net.aerulion.taerra.rendering.style.Lighting;
@@ -109,9 +110,48 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
                 shadingHeights,
                 x,
                 z);
-        if (underwater) {
+        int visibleY = surface.surfaceY(index);
+        if (underwater && blockColors.alpha() == 255) {
           final int depth = surface.surfaceY(index) - surface.floorY(index);
           shaded = MapStyle.shallow(MapStyle.depthTinted(shaded, depth), depth);
+        }
+        if (topColors.alpha() < 255) {
+          final int blockX = startBlockX + x;
+          final int blockZ = startBlockZ + z;
+          final @Nullable ChunkColumns columns = source.columnsFor(blockX >> 4, blockZ >> 4);
+          if (columns != null) {
+            final int column = ChunkColumns.columnIndex(blockX & 15, blockZ & 15);
+            final int first = columns.runStart(column);
+            final int end = columns.runEnd(column);
+            for (int run = capBlockId == BlockTypes.NONE ? first + 1 : first;
+                run < end && (shaded >>> 24) < 255;
+                run++) {
+              final int behindId = columns.runBlockId(run);
+              final int behindY = columns.runTopY(run);
+              final @NotNull BlockColors behind = this.colors.colorsOf(behindId);
+              if (behind.alpha() == 0) {
+                continue;
+              }
+              if ((shaded >>> 24) == 0) {
+                visibleY = behindY;
+              }
+              final boolean waterBehind = Fluids.isClearWater(behindId);
+              final int face =
+                  behind.emitsLight()
+                      ? Lighting.EMISSIVE
+                      : waterBehind ? Lighting.WATER : Lighting.TOP;
+              int layer =
+                  Lighting.face(behind.topColor(tint), face, taller, shadowed, Lighting.NO_CONTACT);
+              if (waterBehind && behind.alpha() == 255) {
+                final int depth = behindY - columns.bedY(column);
+                layer = MapStyle.shallow(MapStyle.depthTinted(layer, depth), depth);
+              }
+              shaded = Fog.over(shaded, layer);
+            }
+          }
+        }
+        if ((shaded >>> 24) == 0) {
+          continue;
         }
         if (unveiled == null && surface.mist(index) != Fog.NO_MIST) {
           unveiled = pixels.clone();
@@ -125,9 +165,9 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
                 surface.mist(index),
                 startBlockX + x + 0.5f,
                 startBlockZ + z + 0.5f,
-                surface.surfaceY(index));
+                visibleY);
         pickDepth[z * tileSize + x] = 0;
-        pickHeight[z * tileSize + x] = surface.surfaceY(index);
+        pickHeight[z * tileSize + x] = visibleY;
       }
     }
 

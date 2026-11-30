@@ -406,6 +406,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
       final boolean water = Fluids.isClearWater(blockId);
       final @NotNull BlockColors blockColors = this.colors.colorsOf(blockId);
       final boolean glows = blockColors.emitsLight();
+      final boolean depthShadedWater = water && blockColors.alpha() == 255;
 
       final @NotNull BlockColors topColors =
           runIndex == firstRun && capBlockId != BlockTypes.NONE
@@ -415,13 +416,17 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
       final boolean openAbove =
           runIndex == firstRun
               || chunk.runBottomY(runIndex - 1) > runTopY + 1
-              || (!water && Fluids.isClearWater(chunk.runBlockId(runIndex - 1)));
+              || (!water && Fluids.isClearWater(chunk.runBlockId(runIndex - 1)))
+              || this.colors.colorsOf(chunk.runBlockId(runIndex - 1)).alpha() < 255;
 
       if (openAbove) {
         final boolean topGlows = topColors.emitsLight();
         final boolean shadowed = !topGlows && sunBlocked(pass, blockX, runTopY + 1, blockZ);
 
-        final int topColor = topColors.topColor(tint);
+        final int topColor =
+            topColors != blockColors && topColors.alpha() < 255
+                ? Fog.over(topColors.topColor(tint), blockColors.topColor(tint))
+                : topColors.topColor(tint);
         final int faceColor =
             Fluids.isFluid(blockId) && !water
                 ? MapStyle.depthTinted(
@@ -445,7 +450,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
                 Lighting.NO_CONTACT),
             rotatedX + rotatedZ,
             runTopY,
-            water);
+            depthShadedWater);
       }
 
       final int runBottomY = chunk.runBottomY(runIndex);
@@ -459,9 +464,10 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
           true,
           towardX,
           towardXColumn,
+          blockId,
           rawSideColor,
           taller,
-          water,
+          depthShadedWater,
           glows,
           frontXX,
           frontXZ);
@@ -475,9 +481,10 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
           false,
           towardZ,
           towardZColumn,
+          blockId,
           rawSideColor,
           taller,
-          water,
+          depthShadedWater,
           glows,
           frontZX,
           frontZZ);
@@ -552,6 +559,12 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
     }
   }
 
+  private boolean seeThrough(final int blockId, final int neighborId) {
+    return blockId != neighborId
+        && ((!Fluids.isClearWater(blockId) && Fluids.isClearWater(neighborId))
+            || this.colors.colorsOf(neighborId).alpha() < 255);
+  }
+
   private void drawSideFace(
       final @NotNull IsoRenderPass pass,
       final int originColumn,
@@ -562,6 +575,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
       final boolean positiveX,
       final @Nullable ChunkColumns neighbor,
       final int neighborColumn,
+      final int blockId,
       final int rawColor,
       final int taller,
       final boolean water,
@@ -580,7 +594,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
     while (y >= runBottomY) {
       while (occluder < lastOccluder
           && (neighbor.runBottomY(occluder) > y
-              || (!water && Fluids.isClearWater(neighbor.runBlockId(occluder))))) {
+              || seeThrough(blockId, neighbor.runBlockId(occluder)))) {
         occluder++;
       }
       if (occluder < lastOccluder && neighbor.runTopY(occluder) >= y) {

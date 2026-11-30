@@ -39,6 +39,17 @@ public final class ColumnRunSampler {
       final int chunkX,
       final int chunkZ,
       final @Nullable WorldLimit limit) {
+    return sampleChunk(source, ceilingY, shapes, chunkX, chunkZ, limit, true);
+  }
+
+  static @NotNull ChunkColumns sampleChunk(
+      final @NotNull ColumnSource source,
+      final int ceilingY,
+      final @NotNull BlockShapeResolver shapes,
+      final int chunkX,
+      final int chunkZ,
+      final @Nullable WorldLimit limit,
+      final boolean compactSolids) {
     final @NotNull ChunkColumnsBuilder builder = ChunkColumns.builder(chunkX, chunkZ);
     final int blockX = chunkX << 4;
     final int blockZ = chunkZ << 4;
@@ -56,11 +67,11 @@ public final class ColumnRunSampler {
             builder,
             localX,
             localZ,
-            !clipped && localX > 0 && localX < 15 && localZ > 0 && localZ < 15,
+            compactSolids && !clipped && localX > 0 && localX < 15 && localZ > 0 && localZ < 15,
             findColumnTop(source, ceilingY, shapes, localX, localZ));
       }
     }
-    return builder.build();
+    return builder.build(compactSolids);
   }
 
   public static @NotNull ChunkColumns blockedChunk(
@@ -136,6 +147,7 @@ public final class ColumnRunSampler {
         continue;
       }
 
+      // This shortcut can discard terrain visible through a translucent block.
       if (interior
           && (y & 15) == 15
           && runBlockId != BlockTypes.NONE

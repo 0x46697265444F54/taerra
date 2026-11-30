@@ -1,0 +1,38 @@
+# Restart the server after editing, then run /taerra render full <world>
+# for each world whose existing tiles should use the new palette.
+# To use an example, remove {} from its section and uncomment the entries.
+# Use quoted '#RRGGBB' colors. Omitted values use Taerra's defaults.
+# Biome tints come from the server's loaded biomes, including enabled data packs.
+# Global tints override the server, and biome entries override global tints.
+tints: {}
+#  water: '#3f76e4'
+#  grass: '#91bd59'
+#  foliage: '#77ab2f'
+#  dry-foliage: '#a17546'
+
+biomes: {}
+#  minecraft:swamp:
+#    water: '#617b64'
+#    foliage: '#6a7039'
+
+# Use color for both faces, or top and side for individual faces.
+# A custom face color is used directly unless tint is specified.
+# Without a custom face color or tint, the face uses its usual biome tint.
+# Tint names: none, water, grass, foliage, dry-foliage, birch-foliage,
+# evergreen-foliage, lily-pad. An explicit tint applies to both faces.
+# Opacity ranges from 0 (invisible) to 1 (opaque). Clear water with opacity
+# below 1 uses the specified opacity in place of its usual depth shading.
+blocks: {}
+#  minecraft:oak_leaves:
+#    opacity: 0.55
+#  minecraft:birch_leaves:
+#    tint: foliage
+#    opacity: 0.65
+#  minecraft:glass:
+#    color: '#c0e4ef'
+#    opacity: 0.35
+#  minecraft:water:
+#    opacity: 0.5
+#  minecraft:stone:
+#    top: '#999999'
+#    side: '#777777'
