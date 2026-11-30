@@ -38,6 +38,7 @@ public final class MapStyle {
   public static final float SHALLOW_GLINT = 0.10f;
   public static final int SHALLOW_TINT = 0xFFCDEDE6;
   private static final int WATER_OPACITY_STEPS = 32;
+  private static final float DEEP_WATER_OPACITY = 0.97f;
   private static final float @NotNull [] WATER_OPACITY = buildWaterOpacity();
   private static final float @NotNull [] @NotNull [] DEPTH_FACTORS = buildDepthFactors();
 
@@ -107,9 +108,19 @@ public final class MapStyle {
   private static float @NotNull [] buildWaterOpacity() {
     final float @NotNull [] opacity = new float[WATER_OPACITY_STEPS + 1];
     for (int depth = 0; depth <= WATER_OPACITY_STEPS; depth++) {
-      opacity[depth] = WATER_MAX_OPACITY * (1.0f - (float) Math.pow(WATER_CLARITY, depth));
+      final float shallowOpacity =
+          WATER_MAX_OPACITY * (1.0f - (float) Math.pow(WATER_CLARITY, depth));
+      opacity[depth] =
+          shallowOpacity + (DEEP_WATER_OPACITY - shallowOpacity) * deepWaterStrength(depth);
     }
     return opacity;
+  }
+
+  public static float deepWaterStrength(final int depth) {
+    return Math.clamp(
+        (depth - (float) DEPTH_BAND_BLOCKS) / ((MAX_DEPTH_BANDS - 1) * DEPTH_BAND_BLOCKS),
+        0.0f,
+        1.0f);
   }
 
   public static int underwater(final int seen, final int water, final int depth) {

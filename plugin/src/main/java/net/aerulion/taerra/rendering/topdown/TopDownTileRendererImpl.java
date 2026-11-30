@@ -85,7 +85,8 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
             capBlockId == BlockTypes.NONE ? blockColors : this.colors.colorsOf(capBlockId);
         final @Nullable TintColors tint = biomes.at(startBlockX + x, startBlockZ + z);
         final int baseRgb = topColors.topColor(tint);
-        final boolean underwater = surface.surfaceY(index) > surface.floorY(index);
+        final int depth = surface.surfaceY(index) - surface.floorY(index);
+        final boolean underwater = depth > 0;
         final int @NotNull [] shadingHeights =
             underwater ? surface.floorHeights() : surface.surfaceHeights();
         final int taller = surface.tallerNeighbors(shadingHeights, x, z);
@@ -110,12 +111,21 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
                 z);
         int visibleY = surface.surfaceY(index);
         if (underwater && blockColors.alpha() == 255) {
-          final int depth = surface.surfaceY(index) - surface.floorY(index);
           shaded = MapStyle.shallow(MapStyle.depthTinted(shaded, depth), depth);
         }
         if (!glows) {
           final float relief = TopDownStyle.relief(surface, shadingHeights, x, z, clearWater);
           shaded = TopDownStyle.tone(shaded, clearWater, relief);
+          if (clearWater && capBlockId == BlockTypes.NONE && blockColors.alpha() == 255) {
+            final float deepWater = MapStyle.deepWaterStrength(depth);
+            if (deepWater > 0.0f) {
+              final int flatWater =
+                  Lighting.face(baseRgb, Lighting.WATER, 0, shadowed, Lighting.NO_CONTACT);
+              final int deepColor =
+                  TopDownStyle.tone(MapStyle.depthTinted(flatWater, depth), true, 1.0f);
+              shaded = MapStyle.blend(shaded, deepColor, deepWater * 0.85f);
+            }
+          }
         }
         if (topColors.alpha() < 255) {
           final int blockX = startBlockX + x;
@@ -145,8 +155,8 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
               int layer =
                   Lighting.face(behind.topColor(tint), face, taller, shadowed, Lighting.NO_CONTACT);
               if (waterBehind && behind.alpha() == 255) {
-                final int depth = behindY - columns.bedY(column);
-                layer = MapStyle.shallow(MapStyle.depthTinted(layer, depth), depth);
+                final int waterDepth = behindY - columns.bedY(column);
+                layer = MapStyle.shallow(MapStyle.depthTinted(layer, waterDepth), waterDepth);
               }
               shaded =
                   Fog.over(
