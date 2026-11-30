@@ -1,5 +1,8 @@
 ---
 import {Font} from 'astro:assets';
+import {copy} from '../../data/taerra';
+
+const {legal} = copy(Astro.currentLocale).footer;
 
 const year = new Date().getFullYear();
 
@@ -17,9 +20,9 @@ const MARK =
 
 <div class="nyx">
     <div class="inner">
-        <a class="credit" href="https://aerulion.net" aria-label="A project by aerulion">
+        <a class="credit" href="https://aerulion.net" aria-label={legal.creditLabel}>
             <span class="label" aria-hidden="true">
-                A project by
+                {legal.credit}
             </span>
             <svg class="lockup" viewBox={`${LEFT} 0 ${WIDTH} ${H}`} style={`--ratio: ${WIDTH / H}`} aria-hidden="true">
                 <path d={MARK}></path>
@@ -29,10 +32,10 @@ const MARK =
             </svg>
         </a>
         <div class="legal">
-            <nav aria-label="Legal">
-                <a href="https://aerulion.net/imprint/">Imprint</a>
+            <nav aria-label={legal.label}>
+                <a href="https://aerulion.net/imprint/">{legal.imprint}</a>
                 <span aria-hidden="true">/</span>
-                <a href="https://aerulion.net/privacy/">Privacy</a>
+                <a href="https://aerulion.net/privacy/">{legal.privacy}</a>
             </nav>
             <p>&copy; {year} aerulion</p>
         </div>

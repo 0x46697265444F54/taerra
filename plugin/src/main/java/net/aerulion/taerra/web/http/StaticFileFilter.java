@@ -7,12 +7,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Logger;
 import org.eclipse.jetty.http.MimeTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -20,11 +22,18 @@ import org.jetbrains.annotations.Nullable;
 final class StaticFileFilter extends HttpFilter {
 
   private final transient @NotNull ClassLoader loader;
+  private final transient @NotNull Path dataFolder;
+  private final transient @NotNull Logger logger;
   private final transient @NotNull Map<String, StaticFile> files = new ConcurrentHashMap<>();
 
-  StaticFileFilter(final @NotNull ClassLoader loader) {
+  StaticFileFilter(
+      final @NotNull ClassLoader loader,
+      final @NotNull Path dataFolder,
+      final @NotNull Logger logger) {
     super();
     this.loader = loader;
+    this.dataFolder = dataFolder;
+    this.logger = logger;
   }
 
   static @Nullable String hash(final byte @NotNull [] bytes) {
@@ -84,7 +93,8 @@ final class StaticFileFilter extends HttpFilter {
             if (in == null) {
               return null;
             }
-            final byte[] bytes = in.readAllBytes();
+            final byte[] bytes =
+                WebLanguages.merge(this.dataFolder, this.logger, key, in.readAllBytes());
             return new StaticFile(
                 bytes, type.startsWith("text/") ? type + ";charset=utf-8" : type, hash(bytes));
           } catch (final IOException e) {

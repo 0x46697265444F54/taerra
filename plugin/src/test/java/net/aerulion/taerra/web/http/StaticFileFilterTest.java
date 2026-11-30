@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URL;
@@ -15,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import java.util.logging.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
@@ -47,7 +50,8 @@ class StaticFileFilterTest {
       out.write(SCRIPT);
     }
     try (final URLClassLoader loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
-      final StaticFileFilter filter = new StaticFileFilter(loader);
+      final StaticFileFilter filter =
+          new StaticFileFilter(loader, dir, Logger.getAnonymousLogger());
       final StaticFileFilter.StaticFile app = filter.file("/js/app.js");
       assertNotNull(app);
       assertArrayEquals(SCRIPT, app.bytes());
@@ -56,5 +60,23 @@ class StaticFileFilterTest {
       assertNull(filter.file("/js/missing.js"));
       assertNull(filter.file("/js/../js/app.js"));
     }
+  }
+
+  @Test
+  void webLanguageOverridesKeepBundledDefaults(final @TempDir Path dir) throws IOException {
+    final Path languages = Files.createDirectories(dir.resolve("web/lang"));
+    Files.writeString(
+        languages.resolve("en.json"),
+        """
+        {"waypoint.groupName": "Custom group", "map.closePopup": false}
+        """);
+
+    final StaticFileFilter filter =
+        new StaticFileFilter(getClass().getClassLoader(), dir, Logger.getAnonymousLogger());
+    final StaticFileFilter.StaticFile english = filter.file("/lang/en.json");
+    assertNotNull(english);
+    final JsonNode strings = new ObjectMapper().readTree(english.bytes());
+    assertEquals("Custom group", strings.path("waypoint.groupName").asText());
+    assertEquals("Close popup", strings.path("map.closePopup").asText());
   }
 }

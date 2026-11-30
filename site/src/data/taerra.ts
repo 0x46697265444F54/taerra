@@ -591,6 +591,13 @@ const en = {
     },
 
     footer: {
+        legal: {
+            credit: 'A project by',
+            creditLabel: 'A project by aerulion',
+            label: 'Legal',
+            imprint: 'Imprint',
+            privacy: 'Privacy'
+        },
         elsewhere: 'TAERRA elsewhere',
         nav: {
             download: 'Downloads',

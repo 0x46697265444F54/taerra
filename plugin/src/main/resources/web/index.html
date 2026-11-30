@@ -309,8 +309,10 @@
 
     <div aria-label="Chunk selection" class="toolbar selection" data-i18n-label="selection.label" hidden
          id="selection" role="toolbar">
-        <h2 class="title heading"><span id="selection-title">Selection</span> <span class="badge"
-                                                                                    id="selection-count">0</span></h2>
+        <h2 class="title heading">
+            <span data-i18n="selection.title" id="selection-title">Selection</span>
+            <span class="badge" id="selection-count">0</span>
+        </h2>
         <div aria-label="Tool" class="segmented" data-i18n-label="selection.tool" id="selection-tools" role="group">
             <button aria-keyshortcuts="1" aria-pressed="true" class="btn btn--small" data-i18n="selection.tool.brush"
                     data-i18n-title="selection.tool.brush.tooltip" data-tool="brush" type="button">Brush
@@ -358,9 +360,12 @@
             <button class="btn btn--small" data-action="render" data-i18n="selection.render" hidden
                     id="selection-render" type="button">Re-render
             </button>
-            <button aria-pressed="false" class="btn btn--small" hidden id="selection-smooth" type="button">Smooth: off
+            <button aria-pressed="false" class="btn btn--small" data-i18n="selection.smooth.off" hidden id="selection-smooth"
+                    type="button">Smooth: off
             </button>
-            <button class="btn btn--small btn--danger" hidden id="selection-delete" type="button">Delete</button>
+            <button class="btn btn--small btn--danger" data-i18n="waypoint.delete" hidden id="selection-delete"
+                    type="button">Delete
+            </button>
             <button class="btn btn--small selection__done" data-action="done" data-i18n="selection.done"
                     id="selection-done" type="button">Done
             </button>
@@ -444,8 +449,8 @@
                 <div class="chips" id="waypoint-groups"></div>
                 <div class="inset" hidden id="waypoint-new-group">
                     <input aria-label="Group name" autocomplete="off" class="input" data-i18n-label="waypoint.groupName"
-                           id="waypoint-group-name" maxlength="32" placeholder="Group name" spellcheck="false"
-                           type="text">
+                           data-i18n-placeholder="waypoint.groupName" id="waypoint-group-name" maxlength="32"
+                           placeholder="Group name" spellcheck="false" type="text">
                     <label class="check" hidden id="waypoint-private-option">
                         <input aria-describedby="waypoint-private-hint" class="checkbox" id="waypoint-private"
                                type="checkbox">

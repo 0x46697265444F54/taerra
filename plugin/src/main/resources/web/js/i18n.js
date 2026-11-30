@@ -67,6 +67,9 @@ export function translatePage() {
     for (const element of document.querySelectorAll('[data-i18n-label]')) {
         element.setAttribute('aria-label', t(element.dataset.i18nLabel));
     }
+    for (const element of document.querySelectorAll('[data-i18n-placeholder]')) {
+        element.placeholder = t(element.dataset.i18nPlaceholder);
+    }
     if (MAC) {
         for (const element of document.querySelectorAll('[aria-keyshortcuts^="Control+"]')) {
             element.setAttribute(

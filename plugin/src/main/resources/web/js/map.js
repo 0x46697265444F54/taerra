@@ -324,6 +324,12 @@ class MapManager {
             }
             pending = e;
         });
+        this.map.on('popupopen', ({popup}) => {
+            popup
+                .getElement()
+                ?.querySelector('.leaflet-popup-close-button')
+                ?.setAttribute('aria-label', t('map.closePopup'));
+        });
         this.map.on('mouseout', () => this.forgetPointer());
         this.map.on('moveend resize', () => this.keepInBounds());
     }

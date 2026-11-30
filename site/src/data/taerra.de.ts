@@ -564,6 +564,13 @@ export const de: Copy = {
     },
 
     footer: {
+        legal: {
+            credit: 'Ein Projekt von',
+            creditLabel: 'Ein Projekt von aerulion',
+            label: 'Rechtliches',
+            imprint: 'Impressum',
+            privacy: 'Datenschutz'
+        },
         elsewhere: 'TAERRA anderswo',
         nav: {
             download: 'Downloads',

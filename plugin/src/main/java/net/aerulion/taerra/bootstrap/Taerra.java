@@ -90,6 +90,7 @@ import net.aerulion.taerra.web.auth.WebGrants;
 import net.aerulion.taerra.web.auth.WebSessions;
 import net.aerulion.taerra.web.http.TaerraWebServer;
 import net.aerulion.taerra.web.http.TaerraWebServerImpl;
+import net.aerulion.taerra.web.http.WebLanguages;
 import net.aerulion.taerra.web.marker.RegionMarkers;
 import net.aerulion.taerra.web.player.MapPlayersImpl;
 import net.aerulion.taerra.web.player.PlayerPositionBroadcaster;
@@ -209,6 +210,7 @@ public final class Taerra extends JavaPlugin {
 
       final @NotNull BlockDataStore blockDataStore = new BlockDataStoreImpl(getLogger());
       final @NotNull ColorSettings colorSettings = ColorSettings.load(this);
+      WebLanguages.install(this);
       final @NotNull MapColorResolver colorResolver =
           new MapColorResolverImpl(
               getLogger(), blockDataStore, new BiomeTintMapperImpl(colorSettings), colorSettings);

@@ -142,7 +142,10 @@ public final class TaerraWebServerImpl implements TaerraWebServer {
             config.jetty.modifyServletContextHandler(handler -> {
               handler.setClassLoader(this.plugin.getClass().getClassLoader());
               handler.addFilter(
-                  new StaticFileFilter(this.plugin.getClass().getClassLoader()),
+                  new StaticFileFilter(
+                      this.plugin.getClass().getClassLoader(),
+                      this.plugin.getDataFolder().toPath(),
+                      this.plugin.getLogger()),
                   "/*",
                   EnumSet.of(DispatcherType.REQUEST));
             });
