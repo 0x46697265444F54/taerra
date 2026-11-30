@@ -113,6 +113,28 @@ markers:
     enabled: false
     # Whether the layer is on for viewers who have not toggled it themselves
     shown-by-default: false
+    # Show only region IDs starting with this prefix. Leave empty to show all regions.
+    region-prefix: ""
+    # Hover text in either map view: region, owners (falls back to the region ID), or none.
+    hover-label: region
+    # WorldGuard marks player names resolved from cached UUIDs with an asterisk.
+    show-name-asterisks: true
+    # Click-card template. Placeholders in titles, labels and text:
+    # {region}, {owners}, {members}, {priority}, {world}.
+    # Use an empty title to hide it, or rows: [] to hide all detail rows.
+    # If any placeholder in a row's text is empty, if-empty supplies replacement text
+    # or omit-if-empty hides the row when no replacement is set.
+    card:
+      title: "{region}"
+      show-layer: true
+      show-coordinates: true
+      rows:
+        - label: "Owners"
+          text: "{owners}"
+          omit-if-empty: true
+        - label: "Members"
+          text: "{members}"
+          omit-if-empty: true
   towny:
     # Show Towny towns as a layer (needs Towny installed), each with its mayor, nation and residents
     enabled: true

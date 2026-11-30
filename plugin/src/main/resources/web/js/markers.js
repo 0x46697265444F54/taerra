@@ -859,7 +859,8 @@ class MarkerManager {
                   {fillOpacity: fill}
               );
         parts.push(surface);
-        if (marker.label) {
+        const hoverLabel = marker.hoverLabel ?? marker.label;
+        if (hoverLabel) {
             const top = face.reduce((best, point) =>
                 point.lat > best.lat + 1e-9 || (Math.abs(point.lat - best.lat) <= 1e-9 && point.lng < best.lng)
                     ? point
@@ -872,7 +873,7 @@ class MarkerManager {
             };
             surface
                 .on('mouseover', () => {
-                    const flag = element('span', 'region-flag', marker.label);
+                    const flag = element('span', 'region-flag', hoverLabel);
                     flag.style.setProperty('--marker', color);
                     shown = L.marker(top, {
                         pane: 'waypoints',
@@ -933,15 +934,22 @@ class MarkerManager {
     popup(layer, marker) {
         const content = element('div', 'marker-popup');
         content.style.setProperty('--marker', marker.color);
+        const card = marker.card;
+        const title = card?.title ?? marker.label ?? marker.id;
         const layerLabel = element('span', 'label marker-popup__layer', this.layerLabel(layer));
         if (layer.personal) {
             layerLabel.prepend(personalIcon());
         }
-        const heading = [
-            layerLabel,
-            element('strong', 'title marker-popup__title', marker.label ?? marker.id),
-            element('span', 'mono marker-popup__facts', facts(marker, layer.id === 'regions'))
-        ];
+        const heading = [];
+        if (card?.showLayer !== false) {
+            heading.push(layerLabel);
+        }
+        if (title || !card) {
+            heading.push(element('strong', 'title marker-popup__title', title));
+        }
+        if (card?.showCoordinates !== false) {
+            heading.push(element('span', 'mono marker-popup__facts', facts(marker, layer.id === 'regions')));
+        }
         if (marker.type === 'point') {
             const badge = element('span', 'marker-popup__badge');
             badge.innerHTML = markerBadge(layer, marker);
@@ -965,9 +973,10 @@ class MarkerManager {
         if (marker.description) {
             content.append(element('p', 'marker-popup__description', marker.description));
         }
-        if (marker.details?.length) {
+        const details = card?.rows ?? marker.details;
+        if (details?.length) {
             const rows = element('dl', 'marker-popup__details');
-            for (const [key, value] of marker.details) {
+            for (const [key, value] of details) {
                 rows.append(element('dt', '', key), element('dd', '', value));
             }
             content.append(rows);

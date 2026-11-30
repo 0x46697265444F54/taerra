@@ -77,6 +77,31 @@ public sealed interface AreaMarker extends Marker permits AreaMarkerImpl {
   AreaMarker hollowed();
 
   /**
+   * Returns the custom hover label, or {@code null} to use the area's label.
+   *
+   * @return the custom hover label, empty to hide it
+   */
+  @Nullable
+  String hoverLabel();
+
+  /**
+   * Returns a copy with a custom hover label.
+   *
+   * @param hoverLabel the hover text, empty to hide it or {@code null} to use the area's label
+   * @return the copy
+   */
+  @NotNull
+  AreaMarker withHoverLabel(@Nullable String hoverLabel);
+
+  /** Returns the custom click card, or {@code null} for the standard card. */
+  @Nullable
+  AreaMarkerCard card();
+
+  /** Returns a copy with a custom click card, or the standard card if {@code card} is null. */
+  @NotNull
+  AreaMarker withCard(@Nullable AreaMarkerCard card);
+
+  /**
    * Returns a copy with another color.
    *
    * @param color the new color; alpha is ignored

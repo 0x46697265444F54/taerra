@@ -10,9 +10,11 @@ import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.sk89q.worldguard.protection.regions.RegionType;
 import com.sk89q.worldguard.util.profile.cache.ProfileCache;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
+import net.aerulion.taerra.api.marker.AreaMarkerCard;
 import net.aerulion.taerra.api.marker.Marker;
 import net.aerulion.taerra.api.marker.MarkerLayer;
 import net.aerulion.taerra.api.marker.MarkerRegistry;
@@ -21,6 +23,7 @@ import net.aerulion.taerra.model.WorldKeys;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.World;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
@@ -30,6 +33,9 @@ import org.jetbrains.annotations.Nullable;
 public final class WorldGuardRegions {
 
   private static final long SYNC_INTERVAL_TICKS = 200L;
+  private static final @NotNull String SETTINGS = "markers.worldguard.";
+  private static final @NotNull Pattern CACHED_NAME_SUFFIX =
+      Pattern.compile("(^|, )([^:,]+)\\*(?=, |$)");
 
   private static final @NotNull Color UNCLAIMED = Color.fromRGB(0x52A535);
   private static final @NotNull Color CLAIMED = Color.fromRGB(0xE34A4A);
@@ -45,12 +51,20 @@ public final class WorldGuardRegions {
       final boolean shownByDefault) {
     final @NotNull MarkerLayer layer =
         registry.layer(plugin, "worldguard", "WorldGuard Regions", shownByDefault);
+    final @NotNull FileConfiguration file = plugin.getConfig();
+    final @NotNull Options options =
+        new Options(
+            file.getString(SETTINGS + "region-prefix", "").toLowerCase(Locale.ROOT),
+            file.getString(SETTINGS + "hover-label", "region").toLowerCase(Locale.ROOT),
+            file.getBoolean(SETTINGS + "show-name-asterisks", true),
+            WorldGuardCardTemplate.read(file.getConfigurationSection(SETTINGS + "card")));
     return Bukkit.getScheduler()
         .runTaskTimerAsynchronously(
-            plugin, () -> layer.setAll(regions(config)), 20L, SYNC_INTERVAL_TICKS);
+            plugin, () -> layer.setAll(regions(config, options)), 20L, SYNC_INTERVAL_TICKS);
   }
 
-  private static @NotNull List<Marker> regions(final @NotNull TaerraConfig config) {
+  private static @NotNull List<Marker> regions(
+      final @NotNull TaerraConfig config, final @NotNull Options options) {
     final @NotNull ProfileCache profiles = WorldGuard.getInstance().getProfileCache();
     final @NotNull List<Marker> markers = new ArrayList<>();
     for (final @NotNull World world : Bukkit.getWorlds()) {
@@ -66,8 +80,9 @@ public final class WorldGuardRegions {
         continue;
       }
       for (final @NotNull ProtectedRegion region : manager.getRegions().values()) {
-        if (region.getType() != RegionType.GLOBAL) {
-          markers.add(marker(world, region, profiles));
+        if (region.getType() != RegionType.GLOBAL
+            && region.getId().startsWith(options.regionPrefix())) {
+          markers.add(marker(world, region, profiles, options));
         }
       }
     }
@@ -77,7 +92,8 @@ public final class WorldGuardRegions {
   private static @NotNull Marker marker(
       final @NotNull World world,
       final @NotNull ProtectedRegion region,
-      final @NotNull ProfileCache profiles) {
+      final @NotNull ProfileCache profiles,
+      final @NotNull Options options) {
     final @NotNull BlockVector3 min = region.getMinimumPoint();
     final @NotNull BlockVector3 max = region.getMaximumPoint();
     final @NotNull String id = WorldKeys.id(world) + "/" + region.getId();
@@ -92,29 +108,51 @@ public final class WorldGuardRegions {
                 .map((BlockVector2 point) -> new Vector(point.x() + .5, 0, point.z() + .5))
                 .toList();
 
+    final @NotNull DefaultDomain ownerDomain = region.getOwners();
+    final @NotNull DefaultDomain memberDomain = region.getMembers();
+    final @NotNull String owners = names(ownerDomain, profiles, options.showNameAsterisks());
+    final @Nullable String hover =
+        switch (options.hoverLabel()) {
+          case "owners" -> owners.isEmpty() ? null : owners;
+          case "none" -> "";
+          default -> null;
+        };
+    final @NotNull AreaMarkerCard card =
+        options
+            .card()
+            .render(
+                Map.of(
+                    "region", region.getId(),
+                    "owners", owners,
+                    "members", names(memberDomain, profiles, options.showNameAsterisks()),
+                    "priority", Integer.toString(region.getPriority()),
+                    "world", world.getName()));
     return Marker.polygon(id, world.getKey(), outline, min.y(), max.y() + 1, region.getId())
-        .withColor(region.getOwners().size() + region.getMembers().size() > 0 ? CLAIMED : UNCLAIMED)
-        .withDetails(details(region, profiles));
+        .withColor(ownerDomain.size() + memberDomain.size() > 0 ? CLAIMED : UNCLAIMED)
+        .withHoverLabel(hover)
+        .withCard(card);
   }
 
-  private static @NotNull Map<String, String> details(
-      final @NotNull ProtectedRegion region, final @NotNull ProfileCache profiles) {
-    final @NotNull Map<String, String> details = new LinkedHashMap<>();
-    put(details, "owners", region.getOwners(), profiles);
-    put(details, "members", region.getMembers(), profiles);
-    if (region.getPriority() != 0) {
-      details.put("priority", Integer.toString(region.getPriority()));
-    }
-    return details;
-  }
-
-  private static void put(
-      final @NotNull Map<String, String> details,
-      final @NotNull String key,
+  private static @NotNull String names(
       final @NotNull DefaultDomain domain,
-      final @NotNull ProfileCache profiles) {
-    if (domain.size() > 0) {
-      details.put(key, domain.toUserFriendlyString(profiles));
+      final @NotNull ProfileCache profiles,
+      final boolean showNameAsterisks) {
+    if (showNameAsterisks) {
+      return domain.toUserFriendlyString(profiles);
     }
+    // WorldGuard appends an asterisk to cached player names resolved from UUIDs.
+    final @NotNull String players =
+        CACHED_NAME_SUFFIX.matcher(domain.toPlayersString(profiles)).replaceAll("$1$2");
+    final @NotNull String groups = domain.toGroupsString();
+    if (players.isEmpty()) {
+      return groups;
+    }
+    return groups.isEmpty() ? players : players + "; " + groups;
   }
+
+  private record Options(
+      @NotNull String regionPrefix,
+      @NotNull String hoverLabel,
+      boolean showNameAsterisks,
+      @NotNull WorldGuardCardTemplate card) {}
 }

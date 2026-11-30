@@ -18,6 +18,8 @@ record AreaMarkerImpl(
     double maxY,
     boolean hollow,
     @Nullable String label,
+    @Nullable String hoverLabel,
+    @Nullable AreaMarkerCard card,
     @NotNull Map<String, String> details,
     @Nullable String description,
     @NotNull Color color)
@@ -56,6 +58,8 @@ record AreaMarkerImpl(
         this.maxY,
         this.hollow,
         this.label,
+        this.hoverLabel,
+        this.card,
         this.details,
         this.description,
         this.color);
@@ -72,6 +76,44 @@ record AreaMarkerImpl(
         this.maxY,
         true,
         this.label,
+        this.hoverLabel,
+        this.card,
+        this.details,
+        this.description,
+        this.color);
+  }
+
+  @Override
+  public @NotNull AreaMarker withHoverLabel(final @Nullable String hoverLabel) {
+    return new AreaMarkerImpl(
+        this.id,
+        this.world,
+        this.outline,
+        this.holes,
+        this.minY,
+        this.maxY,
+        this.hollow,
+        this.label,
+        hoverLabel,
+        this.card,
+        this.details,
+        this.description,
+        this.color);
+  }
+
+  @Override
+  public @NotNull AreaMarker withCard(final @Nullable AreaMarkerCard card) {
+    return new AreaMarkerImpl(
+        this.id,
+        this.world,
+        this.outline,
+        this.holes,
+        this.minY,
+        this.maxY,
+        this.hollow,
+        this.label,
+        this.hoverLabel,
+        card,
         this.details,
         this.description,
         this.color);
@@ -88,6 +130,8 @@ record AreaMarkerImpl(
         this.maxY,
         this.hollow,
         this.label,
+        this.hoverLabel,
+        this.card,
         this.details,
         this.description,
         color);
@@ -104,6 +148,8 @@ record AreaMarkerImpl(
         this.maxY,
         this.hollow,
         this.label,
+        this.hoverLabel,
+        this.card,
         details,
         this.description,
         this.color);
@@ -120,6 +166,8 @@ record AreaMarkerImpl(
         this.maxY,
         this.hollow,
         this.label,
+        this.hoverLabel,
+        this.card,
         this.details,
         description,
         this.color);

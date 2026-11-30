@@ -10,6 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.aerulion.taerra.api.marker.AreaMarker;
+import net.aerulion.taerra.api.marker.AreaMarkerCard;
 import net.aerulion.taerra.api.marker.LineMarker;
 import net.aerulion.taerra.api.marker.Marker;
 import net.aerulion.taerra.api.marker.MarkerLayer;
@@ -165,6 +166,20 @@ public final class MarkerPayloadSerializer {
       }
       case final @NotNull AreaMarker area -> {
         data.put("type", "area");
+        final @Nullable AreaMarkerCard card = area.card();
+        if (card != null) {
+          data.put(
+              "card",
+              Map.of(
+                  "title", card.title(),
+                  "showLayer", card.showLayer(),
+                  "showCoordinates", card.showCoordinates(),
+                  "rows",
+                      card.rows().stream().map(row -> List.of(row.label(), row.text())).toList()));
+        }
+        if (area.hoverLabel() != null) {
+          data.put("hoverLabel", area.hoverLabel());
+        }
         data.put(
             "points",
             area.outline().stream().map(point -> List.of(point.getX(), point.getZ())).toList());

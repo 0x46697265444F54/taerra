@@ -99,6 +99,8 @@ public sealed interface Marker permits PointMarker, LineMarker, AreaMarker {
         box.getMaxY(),
         false,
         label,
+        null,
+        null,
         Map.of(),
         null,
         DEFAULT_COLOR);
@@ -125,7 +127,19 @@ public sealed interface Marker permits PointMarker, LineMarker, AreaMarker {
       final double maxY,
       final @Nullable String label) {
     return new AreaMarkerImpl(
-        id, world, outline, List.of(), minY, maxY, false, label, Map.of(), null, DEFAULT_COLOR);
+        id,
+        world,
+        outline,
+        List.of(),
+        minY,
+        maxY,
+        false,
+        label,
+        null,
+        null,
+        Map.of(),
+        null,
+        DEFAULT_COLOR);
   }
 
   /**
