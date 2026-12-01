@@ -26,7 +26,7 @@ public final class PickBuffer {
 
   public static final int MAX_SPAN = 0xFFFF;
 
-  private static final int DEFLATE_LEVEL = 4;
+  private static final int DEFLATE_LEVEL = Deflater.DEFAULT_COMPRESSION;
   private static final byte @NotNull [] MAGIC = {'P', 'M', 'P', 'K'};
   private static final int LEGACY_VERSION = 2;
   private static final int LEGACY_HEADER_BYTES = 16;

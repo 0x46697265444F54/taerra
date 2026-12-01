@@ -27,7 +27,7 @@ public final class ImageUtils {
     (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'
   };
 
-  private static final int PNG_DEFLATE_LEVEL = 5;
+  private static final int PNG_DEFLATE_LEVEL = 6;
 
   private static final int CHANNELS = 4;
 
