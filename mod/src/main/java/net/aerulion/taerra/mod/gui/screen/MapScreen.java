@@ -1382,7 +1382,7 @@ public final class MapScreen extends Screen {
                       Waypoint.create(world, place.x(), standing, place.z()),
                       () -> {})));
     }
-    if (placing) {
+    if (account != null && (account.markers() || account.canDrawPersonalMarkers())) {
       menu.add(
           Component.translatable("taerra.menu.area"),
           _ -> {
@@ -1505,7 +1505,7 @@ public final class MapScreen extends Screen {
     }
     menu.group();
     if (waypoint.personal()
-        ? account.personal()
+        ? (point ? account.personal() : account.canDrawPersonalMarkers())
         : marker.id().startsWith("waypoint:") && account.markers()) {
       if (point) {
         menu.add(

@@ -1027,7 +1027,9 @@ class MarkerManager {
         if (
             isWaypointLayer(layer) &&
             (personal
-                ? accountManager.canKeepPersonal()
+                ? point
+                    ? accountManager.canKeepPersonal()
+                    : accountManager.canDrawPersonalMarkers()
                 : marker.id.startsWith('waypoint:') && accountManager.canEditMarkers())
         ) {
             if (point) {

@@ -84,7 +84,11 @@ public enum TaerraPermission {
       PermissionDefault.OP),
   WAYPOINT_PERSONAL(
       "waypoint.personal",
-      "Lets the user keep their own waypoints, areas and lines only they see on the map.",
+      "Lets the user keep their own waypoints only they see on the map.",
+      PermissionDefault.TRUE),
+  WAYPOINT_PERSONAL_DRAW(
+      "waypoint.personal.draw",
+      "Lets the user draw personal lines and areas with taerra.waypoint.personal.",
       PermissionDefault.TRUE),
   WAYPOINT_DEATH(
       "waypoint.death",

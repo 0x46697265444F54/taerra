@@ -99,7 +99,9 @@ public final class WaypointScreen extends Screen {
         color != null && Colors.isHex(color)
             ? color.toLowerCase(Locale.ROOT)
             : Waypoint.DEFAULT_COLOR;
-    this.ownGroup = account != null && account.personal();
+    this.ownGroup =
+        account != null
+            && (target.points() == null ? account.personal() : account.canDrawPersonalMarkers());
     this.serverGroups = account != null && account.markers();
     this.group = this.ownGroup && target.previous() == null ? Waypoint.PERSONAL : target.group();
     this.description = target.description();

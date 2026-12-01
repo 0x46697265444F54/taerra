@@ -684,7 +684,9 @@ public final class WaypointListScreen extends Screen {
             button(TELEPORT, "taerra.waypoint.teleport", () -> teleport(waypoint));
           }
         }
-        button(EDIT, "taerra.waypoint.edit_short", () -> edit(waypoint));
+        if (waypoint.point() || (account != null && account.canDrawPersonalMarkers())) {
+          button(EDIT, "taerra.waypoint.edit_short", () -> edit(waypoint));
+        }
         button(
             DELETE,
             key(waypoint.name()).equals(WaypointListScreen.this.armed)

@@ -137,6 +137,10 @@ public final class WaypointRoutes implements Routes {
       ctx.status(400).result("Invalid waypoint");
       return;
     }
+    if (request.personal() && !point && !viewer.canDrawPersonalMarkers()) {
+      ctx.status(403).result("Not allowed");
+      return;
+    }
     final boolean area = "area".equals(request.type());
     final WaypointEditor.@NotNull Draft draft =
         new WaypointEditor.Draft(
@@ -254,6 +258,14 @@ public final class WaypointRoutes implements Routes {
         || request.waypoints() == null
         || request.waypoints().size() > MAX_IMPORT) {
       ctx.status(400).result("Invalid file");
+      return;
+    }
+    if (!viewer.canDrawPersonalMarkers()
+        && request.waypoints().stream()
+            .anyMatch(entry ->
+                entry != null
+                    && ("area".equals(entry.get("type")) || "line".equals(entry.get("type"))))) {
+      ctx.status(403).result("Not allowed");
       return;
     }
     final @NotNull CompletableFuture<Map<String, Object>> result =

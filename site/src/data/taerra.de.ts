@@ -433,6 +433,11 @@ export const de: Copy = {
                     text: 'Wegpunkte anlegen, die nur du siehst'
                 },
                 {
+                    permission: 'taerra.waypoint.personal.draw',
+                    standard: 'alle',
+                    text: 'Persönliche Linien und Flächen zeichnen, mit `taerra.waypoint.personal`'
+                },
+                {
                     permission: 'taerra.waypoint.death',
                     standard: 'alle',
                     text: 'Einen eigenen Wegpunkt da bekommen, wo du zuletzt gestorben bist'

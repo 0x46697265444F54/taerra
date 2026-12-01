@@ -76,6 +76,7 @@ public final class AccountRoutes implements Routes {
                 Map.entry("markers", viewer.canEditMarkers()),
                 Map.entry("privateGroups", viewer.canCreatePrivateGroups()),
                 Map.entry("personal", viewer.canKeepPersonalMarkers()),
+                Map.entry("personalDraw", viewer.canDrawPersonalMarkers()),
                 Map.entry("icons", viewer.canEditIcons()),
                 Map.entry("renderWorld", viewer.canRenderWorld()),
                 Map.entry("renderArea", viewer.canRenderArea()),

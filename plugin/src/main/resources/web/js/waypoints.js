@@ -150,7 +150,8 @@ class WaypointEditor {
             wrapper.append(radio, text);
             return wrapper;
         };
-        const ownChip = accountManager.canKeepPersonal();
+        const ownChip =
+            this.target.type === 'point' ? accountManager.canKeepPersonal() : accountManager.canDrawPersonalMarkers();
         const serverChips = accountManager.canEditMarkers();
         $('waypoint-groups').replaceChildren(
             ...(ownChip ? [chip(PERSONAL, t('waypoint.personal'), false)] : []),
@@ -203,7 +204,9 @@ class WaypointEditor {
         this.picker.set(HEX.test(color ?? '') ? color : (accountManager.waypointColor() ?? DEFAULT_COLOR));
         this.icon = points ? '' : icon;
         $('waypoint-icon-field').hidden = Boolean(points);
-        const current = personal || (!previous && accountManager.canKeepPersonal()) ? PERSONAL : group;
+        const canSavePersonal =
+            type === 'point' ? accountManager.canKeepPersonal() : accountManager.canDrawPersonalMarkers();
+        const current = personal || (!previous && canSavePersonal) ? PERSONAL : group;
         this.renderGroups([], current);
         this.dialog.showModal();
         $('waypoint-name').focus();

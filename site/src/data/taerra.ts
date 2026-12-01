@@ -465,6 +465,11 @@ const en = {
                 },
                 {permission: 'taerra.waypoint.personal', standard: 'everyone', text: 'Keeping waypoints only you see'},
                 {
+                    permission: 'taerra.waypoint.personal.draw',
+                    standard: 'everyone',
+                    text: 'Drawing personal lines and areas, with `taerra.waypoint.personal`'
+                },
+                {
                     permission: 'taerra.waypoint.death',
                     standard: 'everyone',
                     text: 'Getting a personal waypoint where you last died'

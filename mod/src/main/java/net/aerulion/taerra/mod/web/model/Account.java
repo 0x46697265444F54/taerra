@@ -9,6 +9,7 @@ public record Account(
     boolean markers,
     boolean privateGroups,
     boolean personal,
+    @Nullable Boolean personalDraw,
     boolean icons,
     boolean renderWorld,
     boolean renderArea,
@@ -16,4 +17,8 @@ public record Account(
     boolean regions,
     boolean resetRegions,
     boolean config,
-    @Nullable String waypointColor) {}
+    @Nullable String waypointColor) {
+  public boolean canDrawPersonalMarkers() {
+    return this.personal && !Boolean.FALSE.equals(this.personalDraw);
+  }
+}

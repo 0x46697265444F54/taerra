@@ -410,6 +410,10 @@ function canKeepPersonal() {
     return current?.personal === true;
 }
 
+function canDrawPersonalMarkers() {
+    return current?.personalDraw === true;
+}
+
 function waypointColor() {
     return current?.waypointColor ?? null;
 }
@@ -467,6 +471,7 @@ export const accountManager = {
     canTeleport,
     canEditMarkers,
     canKeepPersonal,
+    canDrawPersonalMarkers,
     canEditIcons,
     waypointColor,
     rememberWaypointColor,

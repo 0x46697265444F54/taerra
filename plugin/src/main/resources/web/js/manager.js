@@ -240,10 +240,12 @@ class WaypointManager {
         if (waypoint.type === 'point' && accountManager.canTeleport()) {
             action('teleport', 'waypoint.teleport', (button) => this.teleport(waypoint, button));
         }
-        action('edit', 'waypoint.editShort', () => {
-            this.dialog.close();
-            this.hand('edit', waypoint);
-        });
+        if (waypoint.type === 'point' || accountManager.canDrawPersonalMarkers()) {
+            action('edit', 'waypoint.editShort', () => {
+                this.dialog.close();
+                this.hand('edit', waypoint);
+            });
+        }
         action('delete', 'waypoint.delete', (button) => this.delete(waypoint, button));
         row.append(check, icon, text, distance, actions);
         return row;

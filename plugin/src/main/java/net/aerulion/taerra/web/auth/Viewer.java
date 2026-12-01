@@ -39,6 +39,10 @@ public record Viewer(@Nullable UUID uuid, @NotNull Set<String> grants) {
     return this.uuid != null && has(TaerraPermission.WAYPOINT_PERSONAL);
   }
 
+  public boolean canDrawPersonalMarkers() {
+    return canKeepPersonalMarkers() && has(TaerraPermission.WAYPOINT_PERSONAL_DRAW);
+  }
+
   public boolean canRenderWorld() {
     return has(TaerraPermission.RENDER_WORLD);
   }

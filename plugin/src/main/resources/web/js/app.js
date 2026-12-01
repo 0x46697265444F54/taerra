@@ -754,8 +754,9 @@ function setupContextMenu() {
         const rendering = renderingWorld === currentWorld.name;
         menu.querySelector('[data-action="render-world"]').hidden = !accountManager.canRenderWorld() || rendering;
         menu.querySelector('[data-action="cancel-render"]').hidden = !accountManager.canCancelRender() || !rendering;
-        menu.querySelector('[data-action="area"]').hidden = !placing;
-        menu.querySelector('[data-action="line"]').hidden = !placing;
+        const drawing = accountManager.canEditMarkers() || accountManager.canDrawPersonalMarkers();
+        menu.querySelector('[data-action="area"]').hidden = !drawing;
+        menu.querySelector('[data-action="line"]').hidden = !drawing;
         menu.hidden = false;
         const stage = menu.parentElement.getBoundingClientRect();
         const x = Math.min(event.containerPoint.x, stage.width - menu.offsetWidth - 8);
