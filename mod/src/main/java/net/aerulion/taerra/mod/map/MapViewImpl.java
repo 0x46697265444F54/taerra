@@ -345,16 +345,18 @@ public final class MapViewImpl implements MapView {
     this.maxZoom = this.isometric ? config.isometric().maxZoom() : config.maxZoom();
     this.look = this.settings.grayMap() ? Look.GRAY : Look.COLOR;
     final int minZoom = world.minZoom(config, this.isometric, this.rotation);
+    final int zoomFloor = this.isometric ? config.isometric().minZoom() : config.minZoom();
+    final int minDisplayZoom = Math.max(minZoom - 1, zoomFloor);
     this.screenX = (x0 + x1) / 2.0;
     this.screenY = (y0 + y1) / 2.0;
     this.pixels = Minecraft.getInstance().getWindow().getGuiScale();
     final double closest =
         Math.max(
-            minZoom - 1,
+            minDisplayZoom,
             Projection.closestZoom(
                 config, this.isometric, Minecraft.getInstance().getWindow().getGuiScale()));
-    this.targetZoom = Math.clamp(this.targetZoom, minZoom - 1, closest);
-    this.zoom = Math.clamp(this.zoom, minZoom - 1, closest);
+    this.targetZoom = Math.clamp(this.targetZoom, minDisplayZoom, closest);
+    this.zoom = Math.clamp(this.zoom, minDisplayZoom, closest);
     this.unitPixels = unitPixels();
     animate();
     if (!this.minimap && world.bounds() != null) {
@@ -397,9 +399,9 @@ public final class MapViewImpl implements MapView {
         }
       }
     }
-    final int level = Math.clamp(Math.round(this.zoom), minZoom - 1, this.maxZoom + 2);
+    final int level = Math.clamp(Math.round(this.zoom), minDisplayZoom, this.maxZoom + 2);
     final boolean settled =
-        level == Math.clamp(Math.round(this.targetZoom), minZoom - 1, this.maxZoom + 2);
+        level == Math.clamp(Math.round(this.targetZoom), minDisplayZoom, this.maxZoom + 2);
     this.scale = Projection.scale(config, this.isometric, level);
     final boolean far = OverlayRaster.far(this.maxZoom, level);
     final double gui = OverlayRaster.guiPerUnit(level, this.pixels);

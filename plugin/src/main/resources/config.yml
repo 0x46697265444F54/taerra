@@ -1,6 +1,7 @@
 # TAERRA Configuration
 # Every setting can be changed in game with /taerra config <setting> <value>, or on the settings page
-# of the web map and the mod by players with taerra.config. Changes apply right away.
+# of the web map and the mod by players with taerra.config, except the zoom limits below.
+# Settings changed in game apply right away.
 
 # Web server settings
 web:
@@ -35,6 +36,14 @@ rendering:
   # activity alike, so the map is always brought up to date; it just is not redrawn the moment something moves.
   # A tile changed many times in between is rendered once. 0 = render changes immediately.
   update-interval: 900
+  # Map zoom limits range from -8 (farthest) to 4 (full detail). Restart after editing.
+  # min-zoom limits stored overview levels. max-zoom limits how far viewers can zoom in.
+  top-down:
+    min-zoom: 0
+    max-zoom: 4
+  isometric:
+    min-zoom: 2
+    max-zoom: 4
 
 # Cache settings. 0 sizes a cache from the server's memory (its -Xmx): about 1.5% of it for tiles
 # and 2% for chunks. A set number is capped at 10% of it for tiles and 20% for chunks.

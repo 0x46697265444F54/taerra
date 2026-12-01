@@ -15,11 +15,13 @@ public record Projection(boolean isometric, int rotation, double unitsPerBlock, 
 
   public static double closestZoom(
       final @NotNull MapConfig config, final boolean isometric, final int guiScale) {
-    if (isometric) {
-      return Math.log(config.isometric().tileSize() / tileUnits(config.isometric().maxZoom()))
-          / Math.log(2);
-    }
-    return Math.log(config.tileSize() / tileUnits(config.maxZoom()) * guiScale) / Math.log(2);
+    final double nativeZoom =
+        isometric
+            ? Math.log(config.isometric().tileSize() / tileUnits(config.isometric().maxZoom()))
+                / Math.log(2)
+            : Math.log(config.tileSize() / tileUnits(config.maxZoom()) * guiScale) / Math.log(2);
+    final int cap = isometric ? config.isometric().displayMaxZoom() : config.displayMaxZoom();
+    return Math.min(nativeZoom, cap);
   }
 
   public static int viewOffset(final @NotNull MapConfig config) {
@@ -46,13 +48,13 @@ public record Projection(boolean isometric, int rotation, double unitsPerBlock, 
     for (final @NotNull World world : worlds) {
       if (world.shows(false)) {
         far = Math.min(far, (int) scale(config, false, world.minZoom(config, false, 0)));
-        close = Math.min(close, (int) scale(config, false, config.maxZoom()));
+        close = Math.min(close, (int) scale(config, false, config.displayMaxZoom()));
       }
       if (world.shows(true)) {
         for (int rotation = 0; rotation < world.depth().isometric().length; rotation++) {
           far = Math.min(far, (int) scale(config, true, world.minZoom(config, true, rotation)));
         }
-        close = Math.min(close, (int) scale(config, true, config.isometric().maxZoom()));
+        close = Math.min(close, (int) scale(config, true, config.isometric().displayMaxZoom()));
       }
     }
     return close == Integer.MAX_VALUE ? new int[] {-4, 2} : new int[] {far, close};

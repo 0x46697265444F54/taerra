@@ -35,32 +35,35 @@ class PyramidDepthsTest {
   @Test
   @DisplayName("a 2k map keeps the four levels it always had")
   void twoThousandBlocksFitAtFour() {
-    assertEquals(4, disk(-16, 15, 4).measure(LAYER, true).depth());
+    assertEquals(4, disk(-16, 15, 4).measure(LAYER, true, 0, 4).depth());
   }
 
   @Test
-  @DisplayName("a map that outgrew its pyramid grows it from the top level on disk")
+  @DisplayName("the configured depth caps a pyramid and identifies obsolete levels")
   void grows() {
-    final PyramidDepths.@NotNull Measure measure = disk(-64, 63, 4).measure(LAYER, true);
-    assertEquals(6, measure.depth());
-    assertEquals(4, measure.top());
-    assertEquals(8, measure.topTiles().size());
+    final @NotNull PyramidDepths depths = disk(-64, 63, 7);
+    final PyramidDepths.@NotNull Measure measure = depths.measure(LAYER, true, 0, 4);
+    assertEquals(4, measure.depth());
+    assertEquals(7, measure.top());
+    assertEquals(4, measure.highestUsable());
+    assertEquals(2, disk(0, 0, 0).measure(LAYER, true, 2, 4).depth());
+    assertEquals(6, depths.measure(LAYER, true, 0, 8).depth());
   }
 
   @Test
   @DisplayName("a map that shrank drops the levels it no longer needs, unless a render holds them")
   void shrinks() {
-    assertEquals(1, disk(0, 3, 4).measure(LAYER, true).depth());
-    assertEquals(4, disk(0, 3, 4).measure(LAYER, false).depth());
+    assertEquals(1, disk(0, 3, 4).measure(LAYER, true, 0, 4).depth());
+    assertEquals(4, disk(0, 3, 4).measure(LAYER, false, 0, 4).depth());
   }
 
   @Test
   @DisplayName("an empty layer has no levels, and a missing level never tears the pyramid down")
   void emptyLevels() {
-    assertEquals(0, disk(0, -1, 0).measure(LAYER, true).depth());
+    assertEquals(0, disk(0, -1, 0).measure(LAYER, true, 0, 4).depth());
     final @NotNull PyramidDepths onlyTop =
         new PyramidDepths(level -> level.zoom() == 4 ? List.of(level) : List.of());
-    assertEquals(4, onlyTop.measure(LAYER, true).depth());
+    assertEquals(4, onlyTop.measure(LAYER, true, 0, 4).depth());
   }
 
   @Test
@@ -68,7 +71,7 @@ class PyramidDepthsTest {
   void area() {
     final @NotNull PyramidDepths depths = disk(-16, 15, 4);
     assertNull(depths.area("world"));
-    depths.measure(LAYER, true);
+    depths.measure(LAYER, true, 0, 4);
     assertArrayEquals(new int[] {-1024, 0, 1023, 511}, depths.area("world"));
     depths.extend(TileCoordinate.topDown("world", 0, 20, -1));
     assertArrayEquals(new int[] {-1024, -512, 1535, 511}, depths.area("world"));

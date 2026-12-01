@@ -874,8 +874,12 @@ public final class TileGeneratorServiceImpl implements TileGeneratorService {
 
   private int resizePyramid(final @NotNull TileCoordinate tile) {
     final @NotNull PyramidDepths.Measure measure =
-        this.depths.measure(tile, !this.manualRenders.rendering(tile.world()));
-    if (measure.depth() > measure.top()) {
+        this.depths.measure(
+            tile,
+            !this.manualRenders.rendering(tile.world()),
+            this.config.minTileDepth(tile.view()),
+            this.config.maxTileDepth(tile.view()));
+    if (measure.depth() > measure.highestUsable()) {
       measure
           .topTiles()
           .forEach(top -> enqueueParentTile(top, RenderPriority.FULL_RENDER_ZOOM_PARENT));

@@ -62,7 +62,10 @@ public final class PyramidDepths {
   }
 
   public synchronized @NotNull Measure measure(
-      final @NotNull TileCoordinate tile, final boolean mayShrink) {
+      final @NotNull TileCoordinate tile,
+      final boolean mayShrink,
+      final int minDepth,
+      final int maxDepth) {
     final @NotNull TileCoordinate layer = layer(tile);
     int top = TileGeometry.MAX_ZOOM;
     @NotNull List<TileCoordinate> topTiles = this.tilesAt.apply(layer.at(top, 0, 0));
@@ -72,9 +75,19 @@ public final class PyramidDepths {
     }
 
     int depth = top;
+    if (top > maxDepth) {
+      depth = maxDepth;
+      topTiles = this.tilesAt.apply(layer.at(depth, 0, 0));
+      while (topTiles.isEmpty() && depth > 0) {
+        depth--;
+        topTiles = this.tilesAt.apply(layer.at(depth, 0, 0));
+      }
+    }
+
+    final int highestUsable = depth;
     if (span(topTiles) > FIT_TILES) {
       @NotNull List<TileCoordinate> level = topTiles;
-      while (depth < TileGeometry.MAX_ZOOM && span(level) > FIT_TILES) {
+      while (depth < maxDepth && span(level) > FIT_TILES) {
         level = level.stream().map(TileHierarchy::parentOf).distinct().toList();
         depth++;
       }
@@ -87,6 +100,7 @@ public final class PyramidDepths {
         depth--;
       }
     }
+    depth = Math.max(depth, minDepth);
     this.depths.put(layer, depth);
     if (layer.view() == MapView.TOP_DOWN) {
       this.tilesAt.apply(layer.at(Math.min(top, Math.max(0, depth - AREA_LEVELS)), 0, 0)).stream()
@@ -94,7 +108,7 @@ public final class PyramidDepths {
           .reduce(PyramidDepths::union)
           .ifPresentOrElse(area -> this.areas.put(layer, area), () -> this.areas.remove(layer));
     }
-    return new Measure(depth, top, topTiles);
+    return new Measure(depth, top, highestUsable, topTiles);
   }
 
   public int @Nullable [] area(final @NotNull String world) {
@@ -107,5 +121,6 @@ public final class PyramidDepths {
     }
   }
 
-  public record Measure(int depth, int top, @NotNull List<TileCoordinate> topTiles) {}
+  public record Measure(
+      int depth, int top, int highestUsable, @NotNull List<TileCoordinate> topTiles) {}
 }

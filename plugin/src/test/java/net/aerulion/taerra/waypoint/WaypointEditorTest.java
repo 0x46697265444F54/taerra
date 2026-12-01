@@ -47,6 +47,10 @@ class WaypointEditorTest {
         new TaerraConfig(
             1,
             1,
+            0,
+            2,
+            4,
+            4,
             1,
             1,
             new CopyOnWriteArrayList<>(),

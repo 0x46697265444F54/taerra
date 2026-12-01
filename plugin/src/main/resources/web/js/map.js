@@ -133,10 +133,12 @@ class MapManager {
         this.tileLayer = null;
         this.tileBlockSize = MapManager.DEFAULT_TILE_BLOCK_SIZE;
         this.maxZoom = MapManager.DEFAULT_MAX_ZOOM;
+        this.displayMaxZoom = MapManager.DEFAULT_MAX_ZOOM;
         this.mapUnitsPerBlock = this.computeMapUnitsPerBlock();
         this.viewMode = 'top';
         this.isometric = {
             maxZoom: MapManager.DEFAULT_MAX_ZOOM,
+            displayMaxZoom: MapManager.DEFAULT_MAX_ZOOM,
             blockWidth: 8,
             tileSize: 256
         };
@@ -268,11 +270,13 @@ class MapManager {
             if (Number.isInteger(geometry.tileSize) && Number.isInteger(geometry.maxZoom)) {
                 this.tileBlockSize = geometry.tileSize;
                 this.maxZoom = geometry.maxZoom;
+                this.displayMaxZoom = geometry.displayMaxZoom;
             }
             const iso = geometry.isometric;
             if (iso && Number.isInteger(iso.maxZoom) && Number.isInteger(iso.blockWidth)) {
                 this.isometric = {
                     maxZoom: iso.maxZoom,
+                    displayMaxZoom: iso.displayMaxZoom,
                     blockWidth: iso.blockWidth,
                     tileSize: Number.isInteger(iso.tileSize) ? iso.tileSize : 256
                 };
@@ -295,6 +299,7 @@ class MapManager {
             center: [0, 0],
             zoomControl: false,
             attributionControl: false,
+            wheelPxPerZoomLevel: 120,
             zoomSnap: 1
         });
         quickZoom(this.map);
@@ -338,8 +343,12 @@ class MapManager {
         return this.viewMode === 'iso';
     }
 
+    maxZoomFor(mode) {
+        return mode === 'iso' ? this.isometric.displayMaxZoom : this.displayMaxZoom;
+    }
+
     activeMaxZoom() {
-        return this.isIsometric() ? this.isometric.maxZoom : this.maxZoom;
+        return this.maxZoomFor(this.viewMode);
     }
 
     minZoomFor(mode) {
@@ -405,10 +414,7 @@ class MapManager {
         }
         const offset = this.viewZoomOffset();
         const target = this.map.getZoom() + (mode === 'iso' ? -offset : offset);
-        return Math.max(
-            this.minZoomFor(mode),
-            Math.min(mode === 'iso' ? this.isometric.maxZoom : this.maxZoom, target)
-        );
+        return Math.max(this.minZoomFor(mode), Math.min(this.maxZoomFor(mode), target));
     }
 
     scaleAt(zoom, mode = this.viewMode) {
@@ -430,13 +436,13 @@ class MapManager {
             const views = world.views ?? ['top_down', 'isometric'];
             if (views.includes('top_down')) {
                 far.push(this.scaleAt(this.maxZoom - (world.depth?.top_down ?? 0), 'top'));
-                close.push(this.scaleAt(this.maxZoom, 'top'));
+                close.push(this.scaleAt(this.maxZoomFor('top'), 'top'));
             }
             if (views.includes('isometric')) {
                 (world.depth?.isometric ?? [0]).forEach((depth) =>
                     far.push(this.scaleAt(this.isometric.maxZoom - depth, 'iso'))
                 );
-                close.push(this.scaleAt(this.isometric.maxZoom, 'iso'));
+                close.push(this.scaleAt(this.maxZoomFor('iso'), 'iso'));
             }
         }
         return close.length ? {far: Math.min(...far), close: Math.min(...close)} : {far: -4, close: 2};
@@ -510,6 +516,10 @@ class MapManager {
 
         this.tileLayer.addTo(this.map);
         this.map.setMinZoom(this.activeMinZoom());
+        this.map.setMaxZoom(this.activeMaxZoom());
+        if (this.map.getZoom() < this.activeMinZoom()) {
+            this.map.setZoom(this.activeMinZoom());
+        }
     }
 
     setViewMode(mode) {

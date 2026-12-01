@@ -288,12 +288,20 @@ public final class MapRoutes implements Routes {
             TileGeometry.TILE_SIZE,
             "maxZoom",
             TileGeometry.LEAFLET_GROUND_ZOOM,
+            "minZoom",
+            this.taerraConfig.topDownMinZoom(),
+            "displayMaxZoom",
+            this.taerraConfig.topDownMaxZoom(),
             "isometric",
             Map.of(
                 "tileSize",
                 IsoTileGeometry.TILE_SIZE,
                 "maxZoom",
                 IsoTileGeometry.LEAFLET_GROUND_ZOOM,
+                "minZoom",
+                this.taerraConfig.isometricMinZoom(),
+                "displayMaxZoom",
+                this.taerraConfig.isometricMaxZoom(),
                 "blockWidth",
                 IsoTileGeometry.BASE_BLOCK_WIDTH)));
   }
@@ -333,7 +341,8 @@ public final class MapRoutes implements Routes {
       return;
     }
 
-    if (!TileGeometry.isValidLeafletZoom(leafletZoom)) {
+    if (!TileGeometry.isValidLeafletZoom(leafletZoom)
+        || leafletZoom < this.taerraConfig.topDownMinZoom()) {
       ctx.status(400).result("Invalid zoom level");
       return;
     }
@@ -363,7 +372,8 @@ public final class MapRoutes implements Routes {
       return;
     }
 
-    if (!IsoTileGeometry.isValidLeafletZoom(leafletZoom)) {
+    if (!IsoTileGeometry.isValidLeafletZoom(leafletZoom)
+        || leafletZoom < this.taerraConfig.isometricMinZoom()) {
       ctx.status(400).result("Invalid zoom level");
       return;
     }

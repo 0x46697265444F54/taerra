@@ -7,6 +7,7 @@ import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import net.aerulion.taerra.model.MapView;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
@@ -16,6 +17,25 @@ import org.junit.jupiter.api.Test;
 class TaerraConfigTest {
 
   private static final long GIB = 1L << 30;
+
+  @Test
+  @DisplayName("zoom limits default per view and stay within the tile geometry")
+  void zoomLimits() {
+    final YamlConfiguration file = new YamlConfiguration();
+    assertEquals(0, TaerraConfig.minZoom(file, MapView.TOP_DOWN));
+    assertEquals(2, TaerraConfig.minZoom(file, MapView.ISOMETRIC));
+    file.set("rendering.top-down.min-zoom", -3);
+    file.set("rendering.isometric.min-zoom", 5);
+    assertEquals(-3, TaerraConfig.minZoom(file, MapView.TOP_DOWN));
+    assertEquals(4, TaerraConfig.minZoom(file, MapView.ISOMETRIC));
+    file.set("rendering.isometric.min-zoom", -9);
+    assertEquals(-8, TaerraConfig.minZoom(file, MapView.ISOMETRIC));
+    assertEquals(4, TaerraConfig.maxZoom(file, MapView.TOP_DOWN));
+    file.set("rendering.top-down.min-zoom", 1);
+    file.set("rendering.top-down.max-zoom", 0);
+    assertEquals(1, TaerraConfig.minZoom(file, MapView.TOP_DOWN));
+    assertEquals(1, TaerraConfig.maxZoom(file, MapView.TOP_DOWN));
+  }
 
   @Test
   @DisplayName("caches take a share of the heap, within their floor and ceiling")
@@ -79,6 +99,10 @@ class TaerraConfigTest {
         new TaerraConfig(
             1,
             1,
+            0,
+            2,
+            4,
+            4,
             1,
             1,
             new CopyOnWriteArrayList<>(),
