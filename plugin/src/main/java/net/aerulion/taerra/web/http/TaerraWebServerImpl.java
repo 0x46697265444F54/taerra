@@ -145,7 +145,8 @@ public final class TaerraWebServerImpl implements TaerraWebServer {
                   new StaticFileFilter(
                       this.plugin.getClass().getClassLoader(),
                       this.plugin.getDataFolder().toPath(),
-                      this.plugin.getLogger()),
+                      this.plugin.getLogger(),
+                      this.web::languages),
                   "/*",
                   EnumSet.of(DispatcherType.REQUEST));
             });

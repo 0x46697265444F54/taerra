@@ -1,6 +1,6 @@
 # TAERRA Configuration
 # Every setting can be changed in game with /taerra config <setting> <value>, or on the settings page
-# of the web map and the mod by players with taerra.config, except the zoom limits below.
+# of the web map and the mod by players with taerra.config, except languages and zoom limits.
 # Settings changed in game apply right away.
 
 # Web server settings
@@ -18,6 +18,9 @@ web:
   # previews, when the map is installed as an app, and in the mod's map screen. Empty shows TAERRA
   # alone; /taerra config web.name "" empties it. Up to 32 letters, digits, spaces and - _ . , : ' & ( ) # ! ? +
   name: ""
+  # Language codes shown in the web picker, for example [en, pl]. An empty list discovers all
+  # languages in web/lang. Missing translations fall back to English.
+  languages: []
   # How many days a browser stays logged in after /taerra login. 0 logs it out when the browser is
   # closed, and after a day at the latest. Sessions already logged in keep their length.
   session-days: 30

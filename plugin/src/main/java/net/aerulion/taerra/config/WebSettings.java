@@ -1,5 +1,6 @@
 package net.aerulion.taerra.config;
 
+import java.util.List;
 import net.aerulion.taerra.util.Names;
 import net.aerulion.taerra.web.auth.WebSessions;
 import org.bukkit.plugin.Plugin;
@@ -23,6 +24,10 @@ public final class WebSettings {
 
   public int port() {
     return this.plugin.getConfig().getInt("web.port", DEFAULT_PORT);
+  }
+
+  public @NotNull List<String> languages() {
+    return this.plugin.getConfig().getStringList("web.languages");
   }
 
   public @NotNull String publicUrl() {

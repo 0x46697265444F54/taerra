@@ -13,8 +13,10 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 import org.eclipse.jetty.http.MimeTypes;
 import org.jetbrains.annotations.NotNull;
@@ -25,16 +27,19 @@ final class StaticFileFilter extends HttpFilter {
   private final transient @NotNull ClassLoader loader;
   private final transient @NotNull Path dataFolder;
   private final transient @NotNull Logger logger;
+  private final transient @NotNull Supplier<List<String>> languages;
   private final transient @NotNull Map<String, StaticFile> files = new ConcurrentHashMap<>();
 
   StaticFileFilter(
       final @NotNull ClassLoader loader,
       final @NotNull Path dataFolder,
-      final @NotNull Logger logger) {
+      final @NotNull Logger logger,
+      final @NotNull Supplier<List<String>> languages) {
     super();
     this.loader = loader;
     this.dataFolder = dataFolder;
     this.logger = logger;
+    this.languages = languages;
   }
 
   static @Nullable String hash(final byte @NotNull [] bytes) {
@@ -87,6 +92,20 @@ final class StaticFileFilter extends HttpFilter {
     if (type == null) {
       return null;
     }
+    if (path.startsWith("/lang/")) {
+      try {
+        final byte @Nullable [] bytes =
+            WebLanguages.read(
+                this.dataFolder,
+                this.logger,
+                this.loader,
+                path.substring("/lang/".length()),
+                this.languages.get());
+        return bytes == null ? null : new StaticFile(bytes, type, hash(bytes));
+      } catch (final IOException e) {
+        return null;
+      }
+    }
     return this.files.computeIfAbsent(
         path,
         key -> {
@@ -106,7 +125,7 @@ final class StaticFileFilter extends HttpFilter {
   private byte @NotNull [] resolveBytes(
       final @NotNull String path, final byte @NotNull [] bundled) {
     if (!"/css/custom.css".equals(path)) {
-      return WebLanguages.merge(this.dataFolder, this.logger, path, bundled);
+      return bundled;
     }
     final Path override = this.dataFolder.resolve("web/css/custom.css");
     if (!Files.exists(override)) {

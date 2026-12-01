@@ -1,7 +1,32 @@
 export const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
-export const LANGUAGES = {en: 'English', de: 'Deutsch'};
 const STORED_KEY = 'taerra.language';
+
+async function availableLanguages() {
+    try {
+        const response = await fetch('lang/index.json');
+        const codes = response.ok ? await response.json() : [];
+        const names = new Intl.DisplayNames('en', {type: 'language'});
+        const languages = Object.create(null);
+        for (const code of codes) {
+            if (
+                typeof code === 'string' &&
+                /^(?:[a-z]{2,3}|[a-z]{5,8})$/.test(code) &&
+                !Object.hasOwn(languages, code)
+            ) {
+                languages[code] = code === 'de' ? 'Deutsch' : names.of(code);
+            }
+        }
+        if (Object.keys(languages).length) {
+            return languages;
+        }
+    } catch {
+        // The bundled languages remain available if discovery fails.
+    }
+    return {en: 'English'};
+}
+
+export const LANGUAGES = await availableLanguages();
 
 function browserLanguage() {
     for (const tag of navigator.languages ?? [navigator.language]) {
@@ -10,7 +35,7 @@ function browserLanguage() {
             return base;
         }
     }
-    return 'en';
+    return Object.hasOwn(LANGUAGES, 'en') ? 'en' : Object.keys(LANGUAGES)[0];
 }
 
 function storedLanguage() {

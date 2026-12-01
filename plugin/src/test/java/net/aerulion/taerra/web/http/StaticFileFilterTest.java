@@ -15,6 +15,7 @@ import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.logging.Logger;
@@ -51,7 +52,7 @@ class StaticFileFilterTest {
     }
     try (final URLClassLoader loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
       final StaticFileFilter filter =
-          new StaticFileFilter(loader, dir, Logger.getAnonymousLogger());
+          new StaticFileFilter(loader, dir, Logger.getAnonymousLogger(), List::of);
       final StaticFileFilter.StaticFile app = filter.file("/js/app.js");
       assertNotNull(app);
       assertArrayEquals(SCRIPT, app.bytes());
@@ -72,7 +73,8 @@ class StaticFileFilterTest {
         """);
 
     final StaticFileFilter filter =
-        new StaticFileFilter(getClass().getClassLoader(), dir, Logger.getAnonymousLogger());
+        new StaticFileFilter(
+            getClass().getClassLoader(), dir, Logger.getAnonymousLogger(), List::of);
     final StaticFileFilter.StaticFile english = filter.file("/lang/en.json");
     assertNotNull(english);
     final JsonNode strings = new ObjectMapper().readTree(english.bytes());
