@@ -21,16 +21,6 @@ const SHINE = pixelPath([
     [1, 1, 2, 1],
     [1, 2, 1, 1]
 ]);
-const RIM = pixelPath([
-    [2, 0, 10, 1],
-    [1, 1, 12, 1],
-    [0, 2, 14, 10],
-    [1, 12, 12, 1],
-    [2, 13, 10, 1],
-    [4, 14, 6, 1],
-    [5, 15, 4, 1],
-    [6, 16, 2, 1]
-]);
 export const MARKER = 'taerra:marker';
 export const GEM = 'taerra:gem';
 export const NOT_NAME = /[^\p{L}\p{N} _.,:'&()#!?+-]/gu;
@@ -54,19 +44,14 @@ export function tintFilter(tint, color) {
     return tint ? ` filter="url(#icon-${lowContrast(color) ? 'dark' : 'light'})"` : '';
 }
 
-function badgeSvg(href, tint, color, personal = false) {
-    return badgeFrame(
-        href ? `<image href="${href}" x="2" y="2" width="8" height="8"${tintFilter(tint, color)}/>` : '',
-        personal
-    );
+function badgeSvg(href, tint, color) {
+    return badgeFrame(href ? `<image href="${href}" x="2" y="2" width="8" height="8"${tintFilter(tint, color)}/>` : '');
 }
 
-export function badgeFrame(glyph, personal = false) {
-    const [width, height] = personal ? [14, 17] : [12, 15];
-    return `<svg class="waypoint__badge" viewBox="0 0 ${width} ${height}" width="${width * 2}" height="${height * 2}" aria-hidden="true">
-${personal ? `<path d="${RIM}" style="fill: var(--gold)"/><g transform="translate(1 1)">` : '<g>'}
+export function badgeFrame(glyph) {
+    return `<svg class="waypoint__badge" viewBox="0 0 12 15" width="24" height="30" aria-hidden="true">
 <path d="${OUTLINE}" fill="#111"/><path d="${FILL}" fill="currentColor"/><path d="${SHINE}" fill="#fff" fill-opacity=".35"/>
-${glyph}</g></svg>`;
+${glyph}</svg>`;
 }
 
 class IconStore {
@@ -126,9 +111,9 @@ class IconStore {
         return this.get(own) ? own : this.get(fallback) ? fallback : personal ? GEM : MARKER;
     }
 
-    badge(id, color, personal = false) {
+    badge(id, color) {
         const icon = this.get(id);
-        return badgeSvg(icon ? this.url(id) : null, Boolean(icon?.tint), color, personal);
+        return badgeSvg(icon ? this.url(id) : null, Boolean(icon?.tint), color);
     }
 
     image(id) {

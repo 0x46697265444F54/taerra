@@ -121,11 +121,7 @@ class WaypointEditor {
     showPreview() {
         const fallback = this.fallback();
         const own = iconStore.get(this.icon) ? this.icon : '';
-        $('waypoint-preview').innerHTML = iconStore.badge(
-            own || fallback.id,
-            this.hex,
-            this.selectedGroup() === PERSONAL
-        );
+        $('waypoint-preview').innerHTML = iconStore.badge(own || fallback.id, this.hex);
         $('waypoint-icon-image').replaceChildren(iconStore.image(own || fallback.id));
         $('waypoint-icon').classList.toggle('is-default', !own);
         $('waypoint-icon-name').textContent = own ? iconStore.label(own) : fallback.label;

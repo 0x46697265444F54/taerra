@@ -1195,11 +1195,6 @@
         height: 30px;
     }
 
-    .marker-icon--personal.marker-icon--point .waypoint__badge {
-        width: 28px;
-        height: 34px;
-    }
-
     .marker-icon--area::before {
         content: "";
         width: 18px;

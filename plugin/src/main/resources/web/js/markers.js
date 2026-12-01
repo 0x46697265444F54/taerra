@@ -271,7 +271,7 @@ function drawKey(layer, marker) {
 }
 
 export function markerBadge(layer, marker) {
-    return iconStore.badge(iconStore.resolve(marker.icon, layer.icon, layer.personal), marker.color, layer.personal);
+    return iconStore.badge(iconStore.resolve(marker.icon, layer.icon, layer.personal), marker.color);
 }
 
 function facts(marker, flat = false) {
@@ -695,7 +695,7 @@ class MarkerManager {
                 if (marker.label) {
                     point.on('add', () => point.getElement()?.setAttribute('aria-label', marker.label));
                 }
-                return point.setIcon(this.badgeIcon(marker, point, markerBadge(layer, marker), personal));
+                return point.setIcon(this.badgeIcon(marker, point, markerBadge(layer, marker)));
             }
             case 'line': {
                 const points = (marker.smooth ? spline(marker.points) : marker.points).map(([x, y, z]) =>
@@ -898,8 +898,9 @@ class MarkerManager {
         return layer;
     }
 
-    badgeIcon(marker, point, svg, personal) {
-        const [width, height] = personal ? [28, 34] : [24, 30];
+    badgeIcon(marker, point, svg) {
+        const width = 24;
+        const height = 30;
         const body = element('div', 'waypoint');
         body.style.color = marker.color;
         body.innerHTML = svg;
