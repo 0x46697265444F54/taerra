@@ -41,11 +41,19 @@ record WorldGuardCardTemplate(
         this.rows.stream().map(row -> row.render(values)).filter(Objects::nonNull).toList());
   }
 
-  private static @NotNull String expand(
+  static @NotNull String expand(
       final @NotNull String template, final @NotNull Map<String, String> values) {
     return PLACEHOLDER
         .matcher(template)
         .replaceAll(match -> Matcher.quoteReplacement(values.get(match.group(1))));
+  }
+
+  static boolean empty(final @NotNull String template, final @NotNull Map<String, String> values) {
+    return template.isBlank()
+        || PLACEHOLDER
+            .matcher(template)
+            .results()
+            .anyMatch(match -> values.get(match.group(1)).isBlank());
   }
 
   record Row(
@@ -61,12 +69,7 @@ record WorldGuardCardTemplate(
 
     @Nullable
     AreaMarkerCard.Row render(final @NotNull Map<String, String> values) {
-      final boolean empty =
-          this.text.isBlank()
-              || PLACEHOLDER
-                  .matcher(this.text)
-                  .results()
-                  .anyMatch(match -> values.get(match.group(1)).isBlank());
+      final boolean empty = empty(this.text, values);
       if (empty && this.ifEmpty != null) {
         return new AreaMarkerCard.Row(expand(this.label, values), expand(this.ifEmpty, values));
       }

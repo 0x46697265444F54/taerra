@@ -101,6 +101,7 @@ public sealed interface Marker permits PointMarker, LineMarker, AreaMarker {
         label,
         null,
         null,
+        null,
         Map.of(),
         null,
         DEFAULT_COLOR);
@@ -135,6 +136,7 @@ public sealed interface Marker permits PointMarker, LineMarker, AreaMarker {
         maxY,
         false,
         label,
+        null,
         null,
         null,
         Map.of(),

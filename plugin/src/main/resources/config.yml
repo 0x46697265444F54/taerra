@@ -147,6 +147,13 @@ markers:
         - label: "Members"
           text: "{members}"
           omit-if-empty: true
+    # Search result templates use the same placeholders as the click card.
+    # Omit subtitle to show the localized layer name, or set it to "" to hide it.
+    # If a subtitle placeholder is empty, use subtitle-if-empty (hidden by default).
+    search:
+      title: "{region}"
+      # subtitle: "Owners: {owners}"
+      # subtitle-if-empty: "Unclaimed"
   towny:
     # Show Towny towns as a layer (needs Towny installed), each with its mayor, nation and residents
     enabled: true

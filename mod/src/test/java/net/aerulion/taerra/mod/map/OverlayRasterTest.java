@@ -57,6 +57,7 @@ class OverlayRasterTest {
         false,
         false,
         null,
+        null,
         null);
   }
 

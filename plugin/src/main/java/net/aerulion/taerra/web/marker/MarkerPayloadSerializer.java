@@ -11,6 +11,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import net.aerulion.taerra.api.marker.AreaMarker;
 import net.aerulion.taerra.api.marker.AreaMarkerCard;
+import net.aerulion.taerra.api.marker.AreaMarkerSearch;
 import net.aerulion.taerra.api.marker.LineMarker;
 import net.aerulion.taerra.api.marker.Marker;
 import net.aerulion.taerra.api.marker.MarkerLayer;
@@ -176,6 +177,14 @@ public final class MarkerPayloadSerializer {
                   "showCoordinates", card.showCoordinates(),
                   "rows",
                       card.rows().stream().map(row -> List.of(row.label(), row.text())).toList()));
+        }
+        final @Nullable AreaMarkerSearch search = area.search();
+        if (search != null) {
+          data.put(
+              "search",
+              search.subtitle() == null
+                  ? Map.of("title", search.title())
+                  : Map.of("title", search.title(), "subtitle", search.subtitle()));
         }
         if (area.hoverLabel() != null) {
           data.put("hoverLabel", area.hoverLabel());

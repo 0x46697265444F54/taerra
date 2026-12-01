@@ -20,4 +20,8 @@ public record Marker(
     boolean smooth,
     boolean muted,
     @Nullable Long discovered,
-    @Nullable String icon) {}
+    @Nullable String icon,
+    @Nullable Search search) {
+
+  public record Search(String title, @Nullable String subtitle) {}
+}

@@ -101,6 +101,17 @@ public sealed interface AreaMarker extends Marker permits AreaMarkerImpl {
   @NotNull
   AreaMarker withCard(@Nullable AreaMarkerCard card);
 
+  /** Returns custom search result text, or {@code null} for the standard result. */
+  @Nullable
+  AreaMarkerSearch search();
+
+  /**
+   * Returns a copy with custom search result text, or the standard result if {@code search} is
+   * null.
+   */
+  @NotNull
+  AreaMarker withSearch(@Nullable AreaMarkerSearch search);
+
   /**
    * Returns a copy with another color.
    *

@@ -20,6 +20,7 @@ record AreaMarkerImpl(
     @Nullable String label,
     @Nullable String hoverLabel,
     @Nullable AreaMarkerCard card,
+    @Nullable AreaMarkerSearch search,
     @NotNull Map<String, String> details,
     @Nullable String description,
     @NotNull Color color)
@@ -60,6 +61,7 @@ record AreaMarkerImpl(
         this.label,
         this.hoverLabel,
         this.card,
+        this.search,
         this.details,
         this.description,
         this.color);
@@ -78,6 +80,7 @@ record AreaMarkerImpl(
         this.label,
         this.hoverLabel,
         this.card,
+        this.search,
         this.details,
         this.description,
         this.color);
@@ -96,6 +99,7 @@ record AreaMarkerImpl(
         this.label,
         hoverLabel,
         this.card,
+        this.search,
         this.details,
         this.description,
         this.color);
@@ -114,6 +118,26 @@ record AreaMarkerImpl(
         this.label,
         this.hoverLabel,
         card,
+        this.search,
+        this.details,
+        this.description,
+        this.color);
+  }
+
+  @Override
+  public @NotNull AreaMarker withSearch(final @Nullable AreaMarkerSearch search) {
+    return new AreaMarkerImpl(
+        this.id,
+        this.world,
+        this.outline,
+        this.holes,
+        this.minY,
+        this.maxY,
+        this.hollow,
+        this.label,
+        this.hoverLabel,
+        this.card,
+        search,
         this.details,
         this.description,
         this.color);
@@ -132,6 +156,7 @@ record AreaMarkerImpl(
         this.label,
         this.hoverLabel,
         this.card,
+        this.search,
         this.details,
         this.description,
         color);
@@ -150,6 +175,7 @@ record AreaMarkerImpl(
         this.label,
         this.hoverLabel,
         this.card,
+        this.search,
         details,
         this.description,
         this.color);
@@ -168,6 +194,7 @@ record AreaMarkerImpl(
         this.label,
         this.hoverLabel,
         this.card,
+        this.search,
         this.details,
         description,
         this.color);

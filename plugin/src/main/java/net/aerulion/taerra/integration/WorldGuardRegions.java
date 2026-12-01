@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
-import net.aerulion.taerra.api.marker.AreaMarkerCard;
 import net.aerulion.taerra.api.marker.Marker;
 import net.aerulion.taerra.api.marker.MarkerLayer;
 import net.aerulion.taerra.api.marker.MarkerRegistry;
@@ -57,7 +56,8 @@ public final class WorldGuardRegions {
             file.getString(SETTINGS + "region-prefix", "").toLowerCase(Locale.ROOT),
             file.getString(SETTINGS + "hover-label", "region").toLowerCase(Locale.ROOT),
             file.getBoolean(SETTINGS + "show-name-asterisks", true),
-            WorldGuardCardTemplate.read(file.getConfigurationSection(SETTINGS + "card")));
+            WorldGuardCardTemplate.read(file.getConfigurationSection(SETTINGS + "card")),
+            WorldGuardSearchTemplate.read(file.getConfigurationSection(SETTINGS + "search")));
     return Bukkit.getScheduler()
         .runTaskTimerAsynchronously(
             plugin, () -> layer.setAll(regions(config, options)), 20L, SYNC_INTERVAL_TICKS);
@@ -117,20 +117,18 @@ public final class WorldGuardRegions {
           case "none" -> "";
           default -> null;
         };
-    final @NotNull AreaMarkerCard card =
-        options
-            .card()
-            .render(
-                Map.of(
-                    "region", region.getId(),
-                    "owners", owners,
-                    "members", names(memberDomain, profiles, options.showNameAsterisks()),
-                    "priority", Integer.toString(region.getPriority()),
-                    "world", world.getName()));
+    final @NotNull Map<String, String> values =
+        Map.of(
+            "region", region.getId(),
+            "owners", owners,
+            "members", names(memberDomain, profiles, options.showNameAsterisks()),
+            "priority", Integer.toString(region.getPriority()),
+            "world", world.getName());
     return Marker.polygon(id, world.getKey(), outline, min.y(), max.y() + 1, region.getId())
         .withColor(ownerDomain.size() + memberDomain.size() > 0 ? CLAIMED : UNCLAIMED)
         .withHoverLabel(hover)
-        .withCard(card);
+        .withCard(options.card().render(values))
+        .withSearch(options.search().render(values));
   }
 
   private static @NotNull String names(
@@ -154,5 +152,6 @@ public final class WorldGuardRegions {
       @NotNull String regionPrefix,
       @NotNull String hoverLabel,
       boolean showNameAsterisks,
-      @NotNull WorldGuardCardTemplate card) {}
+      @NotNull WorldGuardCardTemplate card,
+      @NotNull WorldGuardSearchTemplate search) {}
 }

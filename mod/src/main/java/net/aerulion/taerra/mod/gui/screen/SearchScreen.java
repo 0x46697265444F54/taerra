@@ -171,7 +171,7 @@ public final class SearchScreen extends Screen {
       all.add(
           new Result(
               player.name(),
-              null,
+              List.of(),
               player.coordinates(),
               elsewhere(player.world()),
               player,
@@ -193,7 +193,7 @@ public final class SearchScreen extends Screen {
       all.add(
           new Result(
               world.displayName(),
-              null,
+              List.of(),
               null,
               null,
               null,
@@ -229,10 +229,24 @@ public final class SearchScreen extends Screen {
                   + points.stream().mapToDouble(List::getLast).max().orElse(0))
               / 2;
     }
+    final @Nullable Marker.Search search = marker.search();
+    final @Nullable String subtitle = search == null ? null : search.subtitle();
+    final @NotNull List<String> searchTerms = new ArrayList<>();
+    if (marker.description() != null) {
+      searchTerms.add(marker.description());
+    }
+    if (search != null) {
+      searchTerms.add(marker.label());
+      if (subtitle != null && !subtitle.isEmpty()) {
+        searchTerms.add(subtitle);
+      }
+    }
     return new Result(
-        marker.label(),
-        marker.description(),
-        layer.displayName(),
+        search == null ? marker.label() : search.title(),
+        searchTerms,
+        subtitle == null
+            ? layer.displayName()
+            : subtitle.isEmpty() ? null : Component.literal(subtitle),
         elsewhere(world.name()),
         null,
         Colors.argb(marker.color()),
@@ -257,7 +271,7 @@ public final class SearchScreen extends Screen {
       found.add(
           new Result(
               Component.translatable("taerra.search.go_to", typed).getString(),
-              null,
+              List.of(),
               null,
               null,
               null,
@@ -273,8 +287,7 @@ public final class SearchScreen extends Screen {
         final @NotNull Result result = candidates.get(i);
         int rank = score(result.label(), needle);
         if (rank < 0
-            && result.description() != null
-            && fold(result.description()).contains(needle)) {
+            && result.searchTerms().stream().anyMatch(text -> fold(text).contains(needle))) {
           rank = 3;
         }
         if (rank >= 0) {
@@ -316,7 +329,7 @@ public final class SearchScreen extends Screen {
 
   private record Result(
       String label,
-      @Nullable String description,
+      List<String> searchTerms,
       @Nullable Component detail,
       @Nullable Component tag,
       @Nullable Player player,

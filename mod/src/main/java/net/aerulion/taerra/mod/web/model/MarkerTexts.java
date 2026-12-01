@@ -158,6 +158,7 @@ public final class MarkerTexts {
         marker.smooth(),
         marker.muted(),
         marker.discovered(),
-        marker.icon());
+        marker.icon(),
+        marker.search());
   }
 }

@@ -150,8 +150,9 @@ class SearchPalette {
             .toSorted((a, b) => (a.world.name !== here) - (b.world.name !== here))
             .map(({world, layer, marker}) => ({
                 kind: 'marker',
-                label: marker.label,
-                detail: markerManager.layerLabel(layer),
+                label: marker.search?.title ?? marker.label,
+                detail: marker.search?.subtitle ?? markerManager.layerLabel(layer),
+                searchTerms: marker.search ? [marker.label, marker.search.subtitle] : [],
                 tag: this.elsewhere(world.name),
                 description: marker.description,
                 icon: () => {
@@ -190,7 +191,12 @@ class SearchPalette {
         let results = this.candidates()
             .map((result, order) => {
                 let rank = query ? score(result.label, query) : 0;
-                if (rank < 0 && result.description && fold(result.description).includes(query)) {
+                if (
+                    rank < 0 &&
+                    [result.description, ...(result.searchTerms ?? [])].some(
+                        (text) => text && fold(text).includes(query)
+                    )
+                ) {
                     rank = 3;
                 }
                 return {result, rank, order};
