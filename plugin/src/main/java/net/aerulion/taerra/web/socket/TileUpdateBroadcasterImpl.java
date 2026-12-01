@@ -11,8 +11,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
+import net.aerulion.taerra.model.MapView;
 import net.aerulion.taerra.model.TileCoordinate;
 import net.aerulion.taerra.model.TileGeometry;
+import net.aerulion.taerra.rendering.iso.IsoTileGeometry;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -114,7 +116,9 @@ public final class TileUpdateBroadcasterImpl implements TileUpdateBroadcaster {
         for (final @NotNull TileCoordinate coord : tiles) {
           payload.add(
               new Object[] {
-                TileGeometry.toLeafletZoom(coord.zoom()),
+                coord.view() == MapView.ISOMETRIC
+                    ? IsoTileGeometry.toLeafletZoom(coord.zoom())
+                    : TileGeometry.toLeafletZoom(coord.zoom()),
                 coord.x(),
                 coord.z(),
                 coord.view().id(),

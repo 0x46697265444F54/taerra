@@ -190,7 +190,7 @@ class RenderQueueTest {
   void batchesAreRegionLocal() {
     this.tracker.enqueue(tile(0, 0), RenderPriority.FULL_RENDER_ZOOM_0);
     this.tracker.enqueue(tile(1, 0), RenderPriority.FULL_RENDER_ZOOM_0);
-    this.tracker.enqueue(tile(8, 0), RenderPriority.FULL_RENDER_ZOOM_0);
+    this.tracker.enqueue(tile(2, 0), RenderPriority.FULL_RENDER_ZOOM_0);
 
     final @NotNull List<RenderQueueTask> batch = this.tracker.pollNextBaseBatch(64);
     assertEquals(2, batch.size(), "tiles from a different region must not be batched together");

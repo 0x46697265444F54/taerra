@@ -11,7 +11,7 @@ public final class IsoTileGeometry {
 
   public static final int MAX_ZOOM = TileGeometry.MAX_ZOOM;
 
-  public static final int LEAFLET_GROUND_ZOOM = TileGeometry.LEAFLET_GROUND_ZOOM;
+  public static final int LEAFLET_GROUND_ZOOM = 4;
 
   public static final int BASE_BLOCK_WIDTH = 8;
 

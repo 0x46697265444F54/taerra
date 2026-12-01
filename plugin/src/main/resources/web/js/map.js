@@ -121,7 +121,8 @@ function quickZoom(map) {
 
 class MapManager {
     static LEAFLET_TILE_SIZE = 256;
-    static DEFAULT_TILE_BLOCK_SIZE = 64;
+    static DEFAULT_TILE_BLOCK_SIZE = 256;
+    static DEFAULT_TOP_NATIVE_ZOOM = 2;
     static DEFAULT_MAX_ZOOM = 4;
     static ROTATIONS = 4;
     static ISO_REFERENCE_Y = 64;
@@ -132,7 +133,8 @@ class MapManager {
         this.currentWorld = null;
         this.tileLayer = null;
         this.tileBlockSize = MapManager.DEFAULT_TILE_BLOCK_SIZE;
-        this.maxZoom = MapManager.DEFAULT_MAX_ZOOM;
+        this.maxZoom = MapManager.DEFAULT_TOP_NATIVE_ZOOM;
+        this.minZoom = 0;
         this.displayMaxZoom = MapManager.DEFAULT_MAX_ZOOM;
         this.mapUnitsPerBlock = this.computeMapUnitsPerBlock();
         this.viewMode = 'top';
@@ -143,7 +145,7 @@ class MapManager {
             tileSize: 256
         };
         this.rotation = 0;
-        this.depth = {top_down: MapManager.DEFAULT_MAX_ZOOM, isometric: []};
+        this.depth = {top_down: MapManager.DEFAULT_TOP_NATIVE_ZOOM, isometric: []};
         this.bounds = null;
         this.placing = false;
         this.pickCache = new Map();
@@ -270,6 +272,7 @@ class MapManager {
             if (Number.isInteger(geometry.tileSize) && Number.isInteger(geometry.maxZoom)) {
                 this.tileBlockSize = geometry.tileSize;
                 this.maxZoom = geometry.maxZoom;
+                this.minZoom = geometry.minZoom ?? 0;
                 this.displayMaxZoom = geometry.displayMaxZoom;
             }
             const iso = geometry.isometric;
@@ -354,7 +357,7 @@ class MapManager {
     minZoomFor(mode) {
         return mode === 'iso'
             ? this.isometric.maxZoom - (this.depth.isometric[this.rotation] ?? 0)
-            : this.maxZoom - this.depth.top_down;
+            : Math.max(this.minZoom, this.maxZoom - this.depth.top_down);
     }
 
     activeMinZoom() {
@@ -435,7 +438,7 @@ class MapManager {
         for (const world of worlds) {
             const views = world.views ?? ['top_down', 'isometric'];
             if (views.includes('top_down')) {
-                far.push(this.scaleAt(this.maxZoom - (world.depth?.top_down ?? 0), 'top'));
+                far.push(this.scaleAt(Math.max(this.minZoom, this.maxZoom - (world.depth?.top_down ?? 0)), 'top'));
                 close.push(this.scaleAt(this.maxZoomFor('top'), 'top'));
             }
             if (views.includes('isometric')) {
@@ -484,6 +487,7 @@ class MapManager {
             tileSize: MapManager.LEAFLET_TILE_SIZE,
             minZoom: this.activeMinZoom(),
             maxZoom: this.activeMaxZoom(),
+            maxNativeZoom: this.isIsometric() ? undefined : this.maxZoom,
             noWrap: true
         };
         if (this.layered) {

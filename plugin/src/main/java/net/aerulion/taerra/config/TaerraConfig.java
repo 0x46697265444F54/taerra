@@ -15,6 +15,7 @@ import net.aerulion.taerra.integration.TownyTowns;
 import net.aerulion.taerra.model.MapView;
 import net.aerulion.taerra.model.MapViews;
 import net.aerulion.taerra.model.TileGeometry;
+import net.aerulion.taerra.rendering.iso.IsoTileGeometry;
 import net.aerulion.taerra.world.SpawnMarkers;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -134,26 +135,35 @@ public record TaerraConfig(
     final String viewKey = isometric ? "isometric" : "top-down";
     return Math.clamp(
         file.getInt("rendering." + viewKey + ".min-zoom", isometric ? 2 : 0),
-        TileGeometry.toLeafletZoom(TileGeometry.MAX_ZOOM),
-        TileGeometry.LEAFLET_GROUND_ZOOM);
+        isometric
+            ? IsoTileGeometry.toLeafletZoom(IsoTileGeometry.MAX_ZOOM)
+            : TileGeometry.toLeafletZoom(TileGeometry.MAX_ZOOM),
+        displayZoomLimit(view));
   }
 
   static int maxZoom(final @NotNull FileConfiguration file, final @NotNull MapView view) {
     final String viewKey = view == MapView.ISOMETRIC ? "isometric" : "top-down";
+    final int limit = displayZoomLimit(view);
     return Math.clamp(
-        file.getInt("rendering." + viewKey + ".max-zoom", TileGeometry.LEAFLET_GROUND_ZOOM),
-        minZoom(file, view),
-        TileGeometry.LEAFLET_GROUND_ZOOM);
+        file.getInt("rendering." + viewKey + ".max-zoom", limit), minZoom(file, view), limit);
+  }
+
+  private static int displayZoomLimit(final @NotNull MapView view) {
+    return view == MapView.ISOMETRIC
+        ? IsoTileGeometry.LEAFLET_GROUND_ZOOM
+        : TileGeometry.LEAFLET_MAX_DISPLAY_ZOOM;
   }
 
   public int minTileDepth(final @NotNull MapView view) {
-    return TileGeometry.fromLeafletZoom(
-        view == MapView.ISOMETRIC ? this.isometricMaxZoom : this.topDownMaxZoom);
+    return view == MapView.ISOMETRIC
+        ? IsoTileGeometry.fromLeafletZoom(this.isometricMaxZoom)
+        : Math.max(0, TileGeometry.fromLeafletZoom(this.topDownMaxZoom));
   }
 
   public int maxTileDepth(final @NotNull MapView view) {
-    return TileGeometry.fromLeafletZoom(
-        view == MapView.ISOMETRIC ? this.isometricMinZoom : this.topDownMinZoom);
+    return view == MapView.ISOMETRIC
+        ? IsoTileGeometry.fromLeafletZoom(this.isometricMinZoom)
+        : Math.max(0, TileGeometry.fromLeafletZoom(this.topDownMinZoom));
   }
 
   public static int maxCacheTiles(final @NotNull FileConfiguration file) {

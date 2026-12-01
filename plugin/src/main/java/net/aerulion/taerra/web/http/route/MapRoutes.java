@@ -342,7 +342,8 @@ public final class MapRoutes implements Routes {
     }
 
     if (!TileGeometry.isValidLeafletZoom(leafletZoom)
-        || leafletZoom < this.taerraConfig.topDownMinZoom()) {
+        || leafletZoom
+            < Math.min(this.taerraConfig.topDownMinZoom(), TileGeometry.LEAFLET_GROUND_ZOOM)) {
       ctx.status(400).result("Invalid zoom level");
       return;
     }

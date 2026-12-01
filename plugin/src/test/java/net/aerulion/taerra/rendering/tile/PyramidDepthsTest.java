@@ -33,9 +33,9 @@ class PyramidDepthsTest {
   }
 
   @Test
-  @DisplayName("a 2k map keeps the four levels it always had")
-  void twoThousandBlocksFitAtFour() {
-    assertEquals(4, disk(-16, 15, 4).measure(LAYER, true, 0, 4).depth());
+  @DisplayName("a 2k map fits at depth two with 256-block base tiles")
+  void twoThousandBlocksFitAtTwo() {
+    assertEquals(2, disk(-4, 3, 2).measure(LAYER, true, 0, 4).depth());
   }
 
   @Test
@@ -69,11 +69,11 @@ class PyramidDepthsTest {
   @Test
   @DisplayName("the rendered area is measured in whole regions and grows with new tiles")
   void area() {
-    final @NotNull PyramidDepths depths = disk(-16, 15, 4);
+    final @NotNull PyramidDepths depths = disk(-4, 3, 2);
     assertNull(depths.area("world"));
     depths.measure(LAYER, true, 0, 4);
     assertArrayEquals(new int[] {-1024, 0, 1023, 511}, depths.area("world"));
-    depths.extend(TileCoordinate.topDown("world", 0, 20, -1));
+    depths.extend(TileCoordinate.topDown("world", 0, 5, -1));
     assertArrayEquals(new int[] {-1024, -512, 1535, 511}, depths.area("world"));
     depths.extend(TileCoordinate.isometric("world", MapRotation.R0, 0, 500, 500));
     assertArrayEquals(new int[] {-1024, -512, 1535, 511}, depths.area("world"));

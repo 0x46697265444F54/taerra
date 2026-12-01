@@ -4,7 +4,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public enum MapView {
-  TOP_DOWN("top_down", "tiles", 64, 256, false),
+  TOP_DOWN("top_down", "tiles", 256, 256, false),
   ISOMETRIC("isometric", "tiles-iso", 256, 256, true);
 
   private final @NotNull String id;

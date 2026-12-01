@@ -8,7 +8,8 @@ public final class TileGeometry {
 
   public static final int MAX_ZOOM = 12;
 
-  public static final int LEAFLET_GROUND_ZOOM = 4;
+  public static final int LEAFLET_GROUND_ZOOM = 2;
+  public static final int LEAFLET_MAX_DISPLAY_ZOOM = 4;
 
   private TileGeometry() {
     super();

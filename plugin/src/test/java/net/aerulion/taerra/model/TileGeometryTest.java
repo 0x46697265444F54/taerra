@@ -40,8 +40,11 @@ class TileGeometryTest {
   }
 
   @Test
-  @DisplayName("a region is exactly one tile at the deepest zoom level")
-  void regionAlignsWithTopZoomTile() {
-    assertEquals(512, TileGeometry.blocksPerTile(3));
+  @DisplayName("native top-down tiles cover 256 blocks and retain the same map scale")
+  void nativeTileGeometry() {
+    assertEquals(256, TileGeometry.blocksPerTile(0));
+    assertEquals(512, TileGeometry.blocksPerTile(1));
+    assertEquals(2, TileGeometry.toLeafletZoom(0));
+    assertEquals(4, TileGeometry.LEAFLET_MAX_DISPLAY_ZOOM);
   }
 }

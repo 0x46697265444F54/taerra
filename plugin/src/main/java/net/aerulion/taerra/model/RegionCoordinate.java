@@ -4,7 +4,8 @@ import org.jetbrains.annotations.NotNull;
 
 public record RegionCoordinate(int x, int z) {
 
-  private static final int ZOOM0_TILES_PER_REGION = 8;
+  private static final int TOP_DOWN_TILES_PER_REGION = 512 / TileGeometry.TILE_SIZE;
+  private static final int ISOMETRIC_BATCH_SIDE = 8;
   private static final int LOCALITY_CELL_BLOCKS = 64;
   private static final int LOCALITY_BITS = 21;
 
@@ -14,9 +15,12 @@ public record RegionCoordinate(int x, int z) {
 
   public static @NotNull RegionCoordinate fromZoom0Tile(
       final @NotNull TileCoordinate tileCoordinate) {
+    final int side =
+        tileCoordinate.view() == MapView.TOP_DOWN
+            ? TOP_DOWN_TILES_PER_REGION
+            : ISOMETRIC_BATCH_SIDE;
     return new RegionCoordinate(
-        Math.floorDiv(tileCoordinate.x(), ZOOM0_TILES_PER_REGION),
-        Math.floorDiv(tileCoordinate.z(), ZOOM0_TILES_PER_REGION));
+        Math.floorDiv(tileCoordinate.x(), side), Math.floorDiv(tileCoordinate.z(), side));
   }
 
   public static long locality(final long blockX, final long blockZ) {

@@ -59,7 +59,6 @@ class MapViewTest {
     assertEquals(
         net.aerulion.taerra.rendering.iso.IsoTileGeometry.TILE_SIZE,
         MapView.ISOMETRIC.tilePixels());
-    assertNotEquals(MapView.TOP_DOWN.tilePixels(), MapView.ISOMETRIC.tilePixels());
   }
 
   @Test
