@@ -300,6 +300,8 @@ class MapManager {
             wheelPxPerZoomLevel: 120,
             zoomSnap: 1
         });
+        // Stop inertia before Leaflet captures the pane position for the next drag.
+        this.map.dragging._draggable.on('down', () => this.map._stop());
         quickZoom(this.map);
         L.control
             .zoom({
