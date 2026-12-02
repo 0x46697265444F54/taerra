@@ -150,8 +150,7 @@ class MapManager {
         this.placing = false;
         this.pickCache = new Map();
         this.pickPending = new Map();
-        this.epoch = Date.now();
-        this.tileVersions = new Map();
+        this.tileRefreshVersion = Date.now();
         this.revealed = new Set();
         this.layered = false;
     }
@@ -180,10 +179,6 @@ class MapManager {
             default:
                 return [rotatedX, rotatedZ];
         }
-    }
-
-    static versionKey(view, rotation, zoom, x, y) {
-        return `${view}:${view === 'isometric' ? rotation : 0}:${zoom}:${x}:${y}`;
     }
 
     static async decodePick(raw) {
@@ -455,23 +450,12 @@ class MapManager {
         return this.rotation;
     }
 
-    tileVersion(zoom, x, y) {
-        const view = this.isIsometric() ? 'isometric' : 'top_down';
-        return this.tileVersions.get(MapManager.versionKey(view, this.rotation, zoom, x, y)) ?? this.epoch;
-    }
-
-    newEpoch() {
-        this.epoch = Date.now();
-        this.tileVersions.clear();
-    }
-
-    tileUrl(zoom, x, y) {
+    tileUrl(zoom, x, y, version) {
         const world = encodeURIComponent(this.currentWorld);
-        const suffix = `?v=${this.tileVersion(zoom, x, y)}`;
-        if (this.isIsometric()) {
-            return `api/iso/${world}/${this.rotation}/${zoom}/${x}/${y}.png${suffix}`;
-        }
-        return `api/tiles/${world}/${zoom}/${x}/${y}.png${suffix}`;
+        const path = this.isIsometric()
+            ? `api/iso/${world}/${this.rotation}/${zoom}/${x}/${y}.png`
+            : `api/tiles/${world}/${zoom}/${x}/${y}.png`;
+        return version === undefined ? path : `${path}?v=${version}`;
     }
 
     rebuildTileLayer() {
@@ -506,13 +490,12 @@ class MapManager {
             this.tileLayer.on('tileunload', (event) => event.tile.loading?.abort());
         } else {
             const template = this.isIsometric()
-                ? 'api/iso/{world}/{rotation}/{z}/{x}/{y}.png?v={v}'
-                : 'api/tiles/{world}/{z}/{x}/{y}.png?v={v}';
+                ? 'api/iso/{world}/{rotation}/{z}/{x}/{y}.png'
+                : 'api/tiles/{world}/{z}/{x}/{y}.png';
             this.tileLayer = L.tileLayer(template, {
                 ...options,
                 world: encodeURIComponent(this.currentWorld),
                 rotation: this.rotation,
-                v: (data) => this.tileVersion(data.z, data.x, data.y),
                 errorTileUrl:
                     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
             });
@@ -572,7 +555,6 @@ class MapManager {
     setWorld(world) {
         this.currentWorld = world.name;
         this.pickCache.clear();
-        this.newEpoch();
         this.map.getContainer().dataset.environment = world.environment ?? '';
         this.depth = world.depth ?? this.depth;
         this.bounds = world.bounds ?? null;
@@ -618,11 +600,11 @@ class MapManager {
         return response.ok ? {response, image: await createImageBitmap(await response.blob())} : null;
     }
 
-    async composeTile(tile, zoom, x, y) {
+    async composeTile(tile, zoom, x, y, version) {
         tile.loading?.abort();
         const loading = new AbortController();
         tile.loading = loading;
-        const url = this.tileUrl(zoom, x, y);
+        const url = this.tileUrl(zoom, x, y, version);
         const base = await MapManager.fetchImage(url, loading.signal);
         if (!base) {
             if (!loading.signal.aborted) {
@@ -632,7 +614,12 @@ class MapManager {
         }
         const ids = this.wantedLayers(base.response.headers.get('X-Taerra-Layers'));
         const pieces = await Promise.all(
-            ids.map((id) => MapManager.fetchImage(`${url}&layer=${id}`, loading.signal).catch(() => null))
+            ids.map((id) =>
+                MapManager.fetchImage(
+                    `${url}${version === undefined ? '?' : '&'}layer=${encodeURIComponent(id)}`,
+                    loading.signal
+                ).catch(() => null)
+            )
         );
         if (loading.signal.aborted) {
             return;
@@ -694,12 +681,12 @@ class MapManager {
         }
     }
 
-    refreshTile(tile) {
+    refreshTile(tile, version) {
         const {x, y, z} = tile.coords;
         if (this.layered) {
-            void this.composeTile(tile.el, z, x, y).catch(() => {});
+            void this.composeTile(tile.el, z, x, y, version).catch(() => {});
         } else {
-            this.swapTileImage(tile.el, this.tileUrl(z, x, y));
+            this.swapTileImage(tile.el, this.tileUrl(z, x, y, version));
         }
     }
 
@@ -708,15 +695,9 @@ class MapManager {
             return;
         }
 
-        const version = Date.now();
+        // A distinct URL keeps live refreshes separate from in-flight requests.
+        const version = ++this.tileRefreshVersion;
         const loaded = this.tileLayer._tiles;
-        for (const entry of tiles) {
-            if (Array.isArray(entry) && entry.length >= 3) {
-                const [zoom, x, z, view, rotation] = entry;
-                this.tileVersions.set(MapManager.versionKey(view ?? 'top_down', rotation ?? 0, zoom, x, z), version);
-            }
-        }
-
         const activeView = this.isIsometric() ? 'isometric' : 'top_down';
 
         for (const entry of tiles) {
@@ -740,7 +721,7 @@ class MapManager {
                 continue;
             }
 
-            this.refreshTile(tile);
+            this.refreshTile(tile, version);
         }
     }
 
@@ -750,7 +731,7 @@ class MapManager {
         }
 
         this.pickCache.clear();
-        this.newEpoch();
+        const version = ++this.tileRefreshVersion;
 
         for (const key of Object.keys(this.tileLayer._tiles)) {
             const tile = this.tileLayer._tiles[key];
@@ -758,7 +739,7 @@ class MapManager {
                 continue;
             }
 
-            this.refreshTile(tile);
+            this.refreshTile(tile, version);
         }
     }
 

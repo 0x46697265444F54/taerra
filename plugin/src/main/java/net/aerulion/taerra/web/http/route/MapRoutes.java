@@ -180,9 +180,7 @@ public final class MapRoutes implements Routes {
                 + Integer.toHexString(layers.hashCode())
                 + '"';
 
-    final boolean versioned = ctx.queryParam("v") != null;
-    ctx.header("Cache-Control", versioned ? "private, max-age=31536000, immutable" : "no-cache")
-        .header("ETag", eTag);
+    ctx.header("Cache-Control", "private, no-cache").header("ETag", eTag);
 
     if (eTag.equals(ctx.header("If-None-Match"))) {
       ctx.status(304);
@@ -350,7 +348,7 @@ public final class MapRoutes implements Routes {
 
     final @NotNull String worldName = ctx.pathParam("world");
     if (!this.requests.visible(ctx, worldName)) {
-      ctx.status(404).result("World not found");
+      ctx.header("Cache-Control", "no-store").status(404).result("World not found");
       return;
     }
 
@@ -381,13 +379,13 @@ public final class MapRoutes implements Routes {
 
     final @Nullable MapRotation rotation = MapRotation.ofIndex(rotationIndex);
     if (rotation == null) {
-      ctx.status(404).result("Rotation not served");
+      ctx.header("Cache-Control", "no-store").status(404).result("Rotation not served");
       return;
     }
 
     final @NotNull String worldName = ctx.pathParam("world");
     if (!this.requests.visible(ctx, worldName)) {
-      ctx.status(404).result("World not found");
+      ctx.header("Cache-Control", "no-store").status(404).result("World not found");
       return;
     }
 
