@@ -202,11 +202,12 @@ public final class Taerra extends JavaPlugin {
       Colormaps.load(getLogger());
 
       final @NotNull TaerraConfig configuration = TaerraConfig.load(this);
+      Messages.configurePrefix(getConfig().getString("chat.prefix"));
       final @NotNull WebSettings webSettings = new WebSettings(this);
 
       TaerraPermission.registerPermissions(this);
       configuration.registerPermissions(this);
-      this.translations = Messages.registerTranslations();
+      this.translations = Messages.registerTranslations(this);
 
       final @NotNull BlockDataStore blockDataStore = new BlockDataStoreImpl(getLogger());
       final @NotNull ColorSettings colorSettings = ColorSettings.load(this);

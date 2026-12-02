@@ -1,7 +1,12 @@
 # TAERRA Configuration
 # Every setting can be changed in game with /taerra config <setting> <value>, or on the settings page
-# of the web map and the mod by players with taerra.config, except languages and zoom limits.
+# of the web map and the mod by players with taerra.config, except languages, zoom limits and the chat prefix.
 # Settings changed in game apply right away.
+
+# In-game message and command header prefix in MiniMessage, including any separator and spacing.
+# Use an empty string to hide it. Restart after editing.
+chat:
+  prefix: "<#D4732F><b>TAERRA</b><dark_gray> ◦ "
 
 # Web server settings
 web:

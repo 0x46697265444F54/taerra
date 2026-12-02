@@ -1,9 +1,18 @@
 package net.aerulion.taerra.chat;
 
-import java.text.MessageFormat;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.ResourceBundle;
+import java.util.Map;
+import java.util.logging.Logger;
+import java.util.regex.Pattern;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
@@ -13,48 +22,121 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.translation.MiniMessageTranslationStore;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.translation.GlobalTranslator;
-import net.kyori.adventure.translation.TranslationStore;
 import net.kyori.adventure.translation.Translator;
+import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public final class Messages {
 
   public static final @NotNull TextColor BRAND = TextColor.color(0xd4732f);
   public static final @NotNull TextColor TEXT = NamedTextColor.GRAY;
   public static final @NotNull TextColor VALUE = NamedTextColor.WHITE;
-  public static final @NotNull TextColor MUTED = TextColor.color(0x8c8d90);
-  public static final @NotNull TextColor DIM = TextColor.color(0x58585a);
-  public static final @NotNull TextColor GREEN = TextColor.color(0x52a535);
-  public static final @NotNull TextColor GOLD = TextColor.color(0xffcf3f);
-  public static final @NotNull TextColor RED = TextColor.color(0xe34a4a);
+  public static final @NotNull TextColor MUTED = NamedTextColor.GRAY;
+  public static final @NotNull TextColor DIM = NamedTextColor.DARK_GRAY;
+  public static final @NotNull TextColor GREEN = NamedTextColor.GREEN;
+  public static final @NotNull TextColor GOLD = NamedTextColor.GOLD;
+  public static final @NotNull TextColor RED = NamedTextColor.RED;
 
   private static final @NotNull List<Locale> LOCALES = List.of(Locale.ENGLISH, Locale.GERMAN);
+  private static final @NotNull ObjectMapper MAPPER =
+      new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+  private static final @NotNull Pattern PLACEHOLDER = Pattern.compile("\\{(\\d+)\\}");
   private static final int BAR_WIDTH = 20;
   private static final @NotNull Component SEPARATOR = Component.text(" ◦ ", DIM);
+  private static final @NotNull Component DEFAULT_PREFIX =
+      Component.textOfChildren(Component.text("TAERRA", BRAND, TextDecoration.BOLD), SEPARATOR);
+
+  private static volatile @NotNull Component prefix = DEFAULT_PREFIX;
 
   private Messages() {
     super();
   }
 
-  public static @NotNull Translator registerTranslations() {
-    final TranslationStore.@NotNull StringBased<MessageFormat> store =
-        TranslationStore.messageFormat(Key.key("taerra", "messages"));
+  public static void configurePrefix(final @Nullable String value) {
+    prefix =
+        value == null
+            ? DEFAULT_PREFIX
+            : value.isBlank() ? Component.empty() : MiniMessage.miniMessage().deserialize(value);
+  }
+
+  private static @NotNull Component prefixed(final @NotNull Component content) {
+    final Component label = prefix;
+    return label.equals(Component.empty()) ? content : Component.textOfChildren(label, content);
+  }
+
+  public static @NotNull Translator registerTranslations(final @NotNull Plugin plugin)
+      throws IOException {
+    final Path dataFolder = plugin.getDataFolder().toPath();
+    for (final Locale locale : LOCALES) {
+      final String resource = translationFile(locale);
+      if (Files.notExists(dataFolder.resolve(resource))) {
+        plugin.saveResource(resource, false);
+      }
+    }
+    return registerTranslations(dataFolder, plugin.getLogger());
+  }
+
+  static @NotNull Translator registerTranslations(final Path dataFolder, final Logger logger)
+      throws IOException {
+    final MiniMessageTranslationStore store =
+        MiniMessageTranslationStore.create(Key.key("taerra", "messages"));
     store.defaultLocale(Locale.ENGLISH);
     for (final @NotNull Locale locale : LOCALES) {
-      store.registerAll(
-          locale,
-          ResourceBundle.getBundle(
-              "lang.taerra",
-              locale,
-              Messages.class.getClassLoader(),
-              ResourceBundle.Control.getNoFallbackControl(
-                  ResourceBundle.Control.FORMAT_PROPERTIES)),
-          true);
+      final String resource = translationFile(locale);
+      final Map<String, String> messages = new HashMap<>();
+      try (final InputStream defaults = Messages.class.getResourceAsStream("/" + resource)) {
+        if (defaults == null) {
+          throw new IOException("Missing bundled translations: " + resource);
+        }
+        readTranslations(defaults)
+            .properties()
+            .forEach(entry -> messages.put(entry.getKey(), format(entry.getValue().textValue())));
+      }
+      final Path file = dataFolder.resolve(resource);
+      if (Files.exists(file)) {
+        try (final InputStream overrides = Files.newInputStream(file)) {
+          for (final Map.Entry<String, JsonNode> entry : readTranslations(overrides).properties()) {
+            if (entry.getValue().isTextual()) {
+              messages.put(entry.getKey(), format(entry.getValue().textValue()));
+            } else {
+              logger.warning(
+                  "Invalid translation "
+                      + entry.getKey()
+                      + " in "
+                      + file
+                      + ": Expected a JSON string");
+            }
+          }
+        } catch (final IOException exception) {
+          logger.warning("Could not read " + file + ": " + exception.getMessage());
+        }
+      }
+      store.registerAll(locale, messages);
     }
     GlobalTranslator.translator().addSource(store);
     return store;
+  }
+
+  private static @NotNull String translationFile(final @NotNull Locale locale) {
+    return "lang/" + locale.getLanguage() + ".json";
+  }
+
+  private static @NotNull JsonNode readTranslations(final @NotNull InputStream input)
+      throws IOException {
+    final JsonNode translations = MAPPER.readTree(input);
+    if (translations == null || !translations.isObject()) {
+      throw new IOException("Expected a JSON object");
+    }
+    return translations;
+  }
+
+  private static @NotNull String format(final @NotNull String text) {
+    return PLACEHOLDER.matcher(text).replaceAll("<arg:$1>");
   }
 
   public static @NotNull String plain(final @NotNull String key, final @NotNull Locale locale) {
@@ -85,7 +167,7 @@ public final class Messages {
   }
 
   public static @NotNull Component discovered(final @NotNull String region) {
-    return line("✦", GOLD, "region.discovered", Component.text(region, GOLD));
+    return line("region.discovered", Component.text(region, GOLD));
   }
 
   public static @NotNull Component joinHint(final @NotNull String mapUrl) {
@@ -102,33 +184,27 @@ public final class Messages {
 
   public static @NotNull Component success(
       final @NotNull String key, final @NotNull ComponentLike... args) {
-    return line("✔", GREEN, key, args);
+    return line(key, args);
   }
 
   public static @NotNull Component info(
       final @NotNull String key, final @NotNull ComponentLike... args) {
-    return line("›", BRAND, key, args);
+    return line(key, args);
   }
 
   public static @NotNull Component warning(
       final @NotNull String key, final @NotNull ComponentLike... args) {
-    return line("⚠", GOLD, key, args);
+    return line(key, args);
   }
 
   public static @NotNull Component error(
       final @NotNull String key, final @NotNull ComponentLike... args) {
-    return line("✖", RED, key, args);
+    return line(key, args);
   }
 
   private static @NotNull Component line(
-      final @NotNull String icon,
-      final @NotNull TextColor color,
-      final @NotNull String key,
-      final @NotNull ComponentLike... args) {
-    return Component.text()
-        .append(Component.text(icon + " ", color))
-        .append(tr(key, args).color(TEXT))
-        .build();
+      final @NotNull String key, final @NotNull ComponentLike... args) {
+    return prefixed(tr(key, args));
   }
 
   public static @NotNull Component value(final @NotNull Object value) {
@@ -197,11 +273,7 @@ public final class Messages {
   }
 
   public static @NotNull Component header(final @NotNull ComponentLike title) {
-    return Component.text()
-        .append(Component.text("TAERRA", BRAND, TextDecoration.BOLD))
-        .append(SEPARATOR)
-        .append(Component.text().color(VALUE).append(title))
-        .build();
+    return prefixed(Component.text().color(VALUE).append(title).build());
   }
 
   public static @NotNull Component section(final @NotNull String key) {
