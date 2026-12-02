@@ -43,7 +43,6 @@ public final class PersonalWaypoints implements Listener {
   public static final int MAX = net.aerulion.taerra.api.waypoint.Waypoints.MAX_PERSONAL;
   private static final String PREFIX = "personal:";
   private static final String DEATH = "taerra.waypoint.death";
-  private static final Color DEATH_COLOR = Color.fromRGB(0xE34A4A);
 
   private final @NotNull Plugin plugin;
   private final @NotNull PlayerFiles files;
@@ -140,8 +139,8 @@ public final class PersonalWaypoints implements Listener {
                     Math.clamp(at.getBlockY(), world.getMinHeight(), world.getMaxHeight() - 1),
                     at.getBlockZ() + .5),
                 name)
-            .withIcon(MarkerIcons.builtIn("death"))
-            .withColor(DEATH_COLOR);
+            .withIcon(MarkerIcons.builtIn("skull"))
+            .withColor(Color.BLACK);
     final @NotNull UUID uuid = player.getUniqueId();
     final @NotNull List<String> previous = Messages.plainInEveryLocale(DEATH);
     Bukkit.getScheduler().runTaskAsynchronously(this.plugin, () -> replace(uuid, marker, previous));
