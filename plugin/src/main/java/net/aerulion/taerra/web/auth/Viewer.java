@@ -19,6 +19,10 @@ public record Viewer(@Nullable UUID uuid, @NotNull Set<String> grants) {
     return has(TaerraPermission.TELEPORT);
   }
 
+  public boolean canNavigate() {
+    return this.uuid != null && has(TaerraPermission.NAVIGATE);
+  }
+
   public boolean canEditMarkers() {
     return has(TaerraPermission.WAYPOINT_EDIT);
   }

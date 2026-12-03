@@ -53,7 +53,7 @@ class NavigationManager {
     }
 
     async load() {
-        if (!accountManager.loggedIn()) {
+        if (!accountManager.canNavigate()) {
             this.apply(null);
             return;
         }
@@ -66,6 +66,9 @@ class NavigationManager {
     }
 
     async navigate(target) {
+        if (!accountManager.canNavigate()) {
+            return false;
+        }
         try {
             const response = await fetch(
                 'api/navigation',
@@ -83,6 +86,9 @@ class NavigationManager {
     }
 
     apply(target) {
+        if (!accountManager.canNavigate()) {
+            target = null;
+        }
         this.target = target;
         $('navigation').hidden = !target;
         if (target) {

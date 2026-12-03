@@ -48,9 +48,12 @@ public final class NavigationRoutes implements Routes {
 
   private void handleNavigationRequest(final @NotNull Context ctx) {
     final @NotNull Viewer viewer = this.requests.viewer(ctx);
-    final @Nullable Navigation target =
-        viewer.uuid() == null ? null : this.preferences.navigation(viewer.uuid());
     ctx.header("Cache-Control", "no-store");
+    if (!viewer.canNavigate()) {
+      ctx.status(403).result("Not allowed");
+      return;
+    }
+    final @Nullable Navigation target = this.preferences.navigation(viewer.uuid());
     if (target == null || !viewer.canSee(this.taerraConfig, target.world())) {
       ctx.status(204);
       return;
@@ -60,7 +63,7 @@ public final class NavigationRoutes implements Routes {
 
   private void handleNavigationSaveRequest(final @NotNull Context ctx) {
     final @NotNull Viewer viewer = this.requests.viewer(ctx);
-    if (viewer.uuid() == null) {
+    if (!viewer.canNavigate()) {
       ctx.status(403).result("Not allowed");
       return;
     }
@@ -104,7 +107,7 @@ public final class NavigationRoutes implements Routes {
 
   private void handleNavigationDeleteRequest(final @NotNull Context ctx) {
     final @NotNull Viewer viewer = this.requests.viewer(ctx);
-    if (viewer.uuid() == null) {
+    if (!viewer.canNavigate()) {
       ctx.status(403).result("Not allowed");
       return;
     }

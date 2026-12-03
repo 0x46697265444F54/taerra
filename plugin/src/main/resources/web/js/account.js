@@ -380,6 +380,10 @@ function canTeleport() {
     return current?.teleport === true;
 }
 
+function canNavigate() {
+    return current?.navigate === true;
+}
+
 function canEditMarkers() {
     return current?.markers === true;
 }
@@ -454,6 +458,7 @@ export const accountManager = {
     loggedIn,
     ownUuid,
     canTeleport,
+    canNavigate,
     canEditMarkers,
     canKeepPersonal,
     canDrawPersonalMarkers,

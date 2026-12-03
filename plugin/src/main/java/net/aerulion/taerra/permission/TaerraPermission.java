@@ -33,6 +33,10 @@ public enum TaerraPermission {
       "teleport",
       "Lets the user teleport from the web map and their waypoint lists.",
       PermissionDefault.OP),
+  NAVIGATE(
+      "navigate",
+      "Lets the user set, view and clear navigation targets on the web map.",
+      PermissionDefault.TRUE),
   RENDER_WORLD(
       "render.world",
       "Lets the user render a whole world again with '/taerra render full' or from the map, and"

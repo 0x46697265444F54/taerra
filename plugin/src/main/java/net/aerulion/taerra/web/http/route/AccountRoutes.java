@@ -72,6 +72,7 @@ public final class AccountRoutes implements Routes {
                 Map.entry("uuid", session.uuid().toString()),
                 Map.entry("name", session.name()),
                 Map.entry("teleport", viewer.canTeleport()),
+                Map.entry("navigate", viewer.canNavigate()),
                 Map.entry("markers", viewer.canEditMarkers()),
                 Map.entry("privateGroups", viewer.canCreatePrivateGroups()),
                 Map.entry("personal", viewer.canKeepPersonalMarkers()),

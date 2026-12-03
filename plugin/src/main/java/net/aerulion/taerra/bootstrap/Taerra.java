@@ -378,8 +378,11 @@ public final class Taerra extends JavaPlugin {
               renders,
               () -> webSocketHandler.broadcast(SocketMessage.REGIONS.json()));
       final @NotNull Preferences preferences = new Preferences(playerFiles);
-      preferences.onNavigation((player, target) ->
-          webSocketHandler.sendTo(player, SocketMessage.NAVIGATION.json("target", target)));
+      preferences.onNavigation((player, target) -> {
+        final @NotNull String message = SocketMessage.NAVIGATION.json("target", target);
+        webSocketHandler.broadcast(
+            viewer -> player.equals(viewer.uuid()) && viewer.canNavigate() ? message : null);
+      });
       preferences.onWaypointColor((player, rgb) ->
           webSocketHandler.sendTo(
               player, SocketMessage.WAYPOINT_COLOR.json("color", HexColors.format(rgb))));

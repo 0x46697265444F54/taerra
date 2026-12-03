@@ -287,7 +287,7 @@ class PlayerManager {
             element('strong', 'title marker-popup__title', player.name),
             element('span', 'mono marker-popup__facts', `${player.x}, ${player.y}, ${player.z}`)
         );
-        if (accountManager.ownUuid() && !player.anonymous && player.uuid !== accountManager.ownUuid()) {
+        if (accountManager.canNavigate() && !player.anonymous && player.uuid !== accountManager.ownUuid()) {
             const actions = element('div', 'menu__group');
             actions.append(
                 menuItem('navigate', t('waypoint.navigate'), () => {

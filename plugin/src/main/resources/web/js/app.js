@@ -749,7 +749,7 @@ function setupContextMenu() {
             button.classList.remove('is-done', 'is-failed', 'is-armed');
             button.textContent = t(button.dataset.i18n);
         }
-        menu.querySelector('[data-action="navigate"]').hidden = !accountManager.ownUuid();
+        menu.querySelector('[data-action="navigate"]').hidden = !accountManager.canNavigate();
         menu.querySelector('[data-action="teleport"]').hidden = !accountManager.canTeleport();
         const placing = accountManager.canEditMarkers() || accountManager.canKeepPersonal();
         menu.querySelector('[data-action="waypoint"]').hidden = !placing;
