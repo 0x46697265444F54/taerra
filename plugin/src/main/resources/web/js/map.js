@@ -1,5 +1,7 @@
 import {t} from './i18n.js';
 
+const coordinateNumbers = new Intl.NumberFormat('en-US');
+
 export const pixelPath = (list) => list.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join('');
 
 const NEEDLE_SVG = `<svg class="compass__needle" viewBox="0 0 7 15" width="14" height="30" aria-hidden="true">
@@ -337,7 +339,13 @@ class MapManager {
                 ?.setAttribute('aria-label', t('map.closePopup'));
         });
         this.map.on('mouseout', () => this.forgetPointer());
-        this.map.on('moveend resize', () => this.keepInBounds());
+        const touchScreen = matchMedia('(hover: none)');
+        this.map.on('moveend resize', () => {
+            this.keepInBounds();
+            if (touchScreen.matches) {
+                this.showCoordinates(this.map.getCenter());
+            }
+        });
     }
 
     isIsometric() {
@@ -994,11 +1002,15 @@ class MapManager {
 
     updatePointer(event) {
         this.lastPointer = event;
-        const block = this.latLngToBlock(event.latlng);
-        document.getElementById('coord-x').textContent = block.x;
-        document.getElementById('coord-z').textContent = block.z;
+        this.showCoordinates(event.latlng);
+    }
+
+    showCoordinates(latLng) {
+        const block = this.latLngToBlock(latLng);
+        document.getElementById('coord-x').textContent = coordinateNumbers.format(block.x);
+        document.getElementById('coord-z').textContent = coordinateNumbers.format(block.z);
         const exact = Number.isFinite(block.y);
-        document.getElementById('coord-y').textContent = exact ? block.y : '—';
+        document.getElementById('coord-y').textContent = exact ? coordinateNumbers.format(block.y) : '—';
     }
 
     forgetPointer() {

@@ -461,6 +461,13 @@ function applyPanelHash(params) {
 }
 
 function setupPanel() {
+    const panel = $('panel');
+    const coordinates = $('coordinates');
+    const positionCoordinates = () => {
+        (smallScreen.matches ? panel : panel.parentElement).append(coordinates);
+    };
+    smallScreen.addEventListener('change', positionCoordinates);
+    positionCoordinates();
     $('panel-toggle').addEventListener('click', () => {
         setPanelCollapsed(!panelCollapsed());
         writeHash();
