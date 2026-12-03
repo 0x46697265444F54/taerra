@@ -83,6 +83,32 @@ public record TaerraConfig(
         new ConcurrentHashMap<>(viewsOf(file.getConfigurationSection("world-views"))));
   }
 
+  public synchronized void refresh(final @NotNull Plugin plugin) {
+    final @NotNull FileConfiguration file = plugin.getConfig();
+    replace(this.privateWorlds, file.getStringList("private-worlds"));
+    replace(this.privatePlayers, file.getStringList("private-players"));
+    replace(this.privateLayers, file.getStringList("markers.private-layers"));
+    registerPermissions(plugin);
+    replace(this.worldNames, names(file.getConfigurationSection("world-names")));
+    replace(this.layerIcons, layerIcons(file.getMapList("markers.layer-icons")));
+    replace(this.layerScales, layerScales(file.getMapList("markers.layer-scales")));
+    replace(this.worldViews, viewsOf(file.getConfigurationSection("world-views")));
+    replace(this.enabledWorlds, file.getStringList("worlds"));
+  }
+
+  private static void replace(
+      final @NotNull CopyOnWriteArrayList<String> current, final @NotNull List<String> next) {
+    current.addAllAbsent(next);
+    current.retainAll(next);
+    current.sort(Comparator.comparingInt(next::indexOf));
+  }
+
+  private static <T> void replace(
+      final @NotNull Map<String, T> current, final @NotNull Map<String, T> next) {
+    current.putAll(next);
+    current.keySet().retainAll(next.keySet());
+  }
+
   static @NotNull Map<String, MapViews> viewsOf(final @Nullable ConfigurationSection section) {
     final @NotNull Map<String, MapViews> views = new HashMap<>();
     if (section != null) {

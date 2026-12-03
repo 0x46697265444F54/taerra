@@ -2,6 +2,7 @@ package net.aerulion.taerra.config;
 
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -109,6 +110,18 @@ public final class LiveSettings {
       }
     }
     return null;
+  }
+
+  public void refresh(final @NotNull FileConfiguration previous) {
+    final @NotNull FileConfiguration current = this.plugin.getConfig();
+    final @NotNull Set<String> changed = new HashSet<>(previous.getKeys(true));
+    changed.addAll(current.getKeys(true));
+    changed.removeIf(key ->
+        key.startsWith("web.")
+            || previous.isConfigurationSection(key)
+            || current.isConfigurationSection(key)
+            || Objects.equals(previous.get(key), current.get(key)));
+    apply(changed);
   }
 
   public void apply(final @NotNull Set<String> keys) {

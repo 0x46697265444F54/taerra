@@ -1,13 +1,12 @@
-# TAERRA Configuration
-# Settings changed in game apply right away.
-
 # In-game message and command header prefix in MiniMessage, including any separator and spacing.
-# Use an empty string to hide it. Restart after editing.
+# Use an empty string to hide it.
 chat:
   prefix: "<#D4732F><b>TAERRA</b><dark_gray> ◦ "
 
 # Web server settings
 web:
+  # Serve the web map.
+  enabled: true
   # Port for the web interface
   port: 8100
   # Bind address (0.0.0.0 for all interfaces, 127.0.0.1 for localhost only)
@@ -41,7 +40,7 @@ rendering:
   # activity alike, so the map is always brought up to date; it just is not redrawn the moment something moves.
   # A tile changed many times in between is rendered once. 0 = render changes immediately.
   update-interval: 900
-  # Map zoom limits range from -8 (farthest) to 4 (full detail). Restart after editing.
+  # Map zoom limits range from -8 (farthest) to 4 (full detail). Restart the plugin after editing.
   # min-zoom limits stored overview levels. max-zoom limits how far viewers can zoom in.
   top-down:
     min-zoom: 0
@@ -64,7 +63,8 @@ cache:
 # space but not databases. Changed in game or on the settings page, the new storage is opened first,
 # and only if that works, every tile moves there in the background while the map stays complete;
 # files are deleted once moved, a database is left as it was. Set the password on the settings page
-# or here: a /taerra config command shows up in the server log.
+# or here: a /taerra config command shows up in the server log. Storage edits in this file
+# take effect on plugin startup.
 storage:
   # files, mariadb or mysql
   type: files

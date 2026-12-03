@@ -18,6 +18,7 @@ import net.aerulion.taerra.command.ImportSubCommand;
 import net.aerulion.taerra.command.LimitSubCommand;
 import net.aerulion.taerra.command.LoginSubCommand;
 import net.aerulion.taerra.command.LogoutSubCommand;
+import net.aerulion.taerra.command.ReloadSubCommand;
 import net.aerulion.taerra.command.RenderSubCommand;
 import net.aerulion.taerra.command.StatusSubCommand;
 import net.aerulion.taerra.command.TaerraCommands;
@@ -471,6 +472,15 @@ public final class Taerra extends JavaPlugin {
       regionDiscovery.start();
 
       registerCommands(
+          new ReloadSubCommand(
+              this,
+              webServer,
+              webSettings,
+              previous -> {
+                configuration.refresh(this);
+                Messages.configurePrefix(getConfig().getString("chat.prefix"));
+                liveSettings.refresh(previous);
+              }),
           generatorService,
           renders,
           renderFeedback,
@@ -517,6 +527,7 @@ public final class Taerra extends JavaPlugin {
   }
 
   private void registerCommands(
+      final @NotNull ReloadSubCommand reload,
       final @NotNull TileGeneratorService generatorService,
       final @NotNull RenderService renders,
       final @NotNull RenderFeedback renderFeedback,
@@ -542,6 +553,7 @@ public final class Taerra extends JavaPlugin {
             new LimitSubCommand(configEditor, renderFeedback, worldLimits),
             new WaypointSubCommand(waypoints),
             new ConfigSubCommand(configEditor, configuration, markers, icons, renderFeedback),
+            reload,
             new ImportSubCommand(new DynmapImport(this, waypoints)),
             new LoginSubCommand(webSettings, configuration, webSessions),
             new LogoutSubCommand(webSessions),

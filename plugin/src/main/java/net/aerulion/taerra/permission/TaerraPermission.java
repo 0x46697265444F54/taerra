@@ -64,6 +64,10 @@ public enum TaerraPermission {
       "config",
       "Lets the user change settings and choose worlds with '/taerra config' or on the web map.",
       PermissionDefault.OP),
+  RELOAD(
+      "reload",
+      "Lets the user reload the configuration and restart the web server with '/taerra reload'.",
+      PermissionDefault.OP),
   IMPORT(
       "import",
       "Lets the user bring markers over from dynmap with '/taerra import'.",

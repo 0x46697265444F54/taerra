@@ -45,7 +45,9 @@ public final class JoinHint implements Listener {
   }
 
   private void show(final @NotNull Player player) {
-    if (this.config.enabledWorlds().isEmpty() || this.web.publicUrl().isBlank()) {
+    if (!this.web.enabled()
+        || this.config.enabledWorlds().isEmpty()
+        || this.web.publicUrl().isBlank()) {
       return;
     }
     final long now = System.currentTimeMillis();

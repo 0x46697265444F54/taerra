@@ -18,6 +18,10 @@ public final class WebSettings {
     this.plugin = plugin;
   }
 
+  public boolean enabled() {
+    return this.plugin.getConfig().getBoolean("web.enabled", true);
+  }
+
   public @NotNull String host() {
     return this.plugin.getConfig().getString("web.host", "0.0.0.0");
   }

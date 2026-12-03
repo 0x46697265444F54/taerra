@@ -24,6 +24,7 @@ public sealed interface TaerraSubCommand
         LimitSubCommand,
         LoginSubCommand,
         LogoutSubCommand,
+        ReloadSubCommand,
         RenderSubCommand,
         StatusSubCommand,
         WaypointSubCommand {

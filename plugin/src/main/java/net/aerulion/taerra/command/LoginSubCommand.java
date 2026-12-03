@@ -53,6 +53,10 @@ public final class LoginSubCommand implements TaerraSubCommand {
   }
 
   private int pair(final @NotNull CommandContext<CommandSourceStack> context) {
+    if (!this.web.enabled()) {
+      feedback(context, Messages.error("login.web_disabled"));
+      return 0;
+    }
     if (!(sender(context) instanceof final @NotNull Player player)) {
       feedback(context, Messages.error("error.player_only"));
       return SUCCESS;
@@ -76,6 +80,10 @@ public final class LoginSubCommand implements TaerraSubCommand {
   }
 
   private int login(final @NotNull CommandContext<CommandSourceStack> context) {
+    if (!this.web.enabled()) {
+      feedback(context, Messages.error("login.web_disabled"));
+      return 0;
+    }
     if (!(sender(context) instanceof final @NotNull Player player)) {
       feedback(context, Messages.error("error.player_only"));
       return SUCCESS;

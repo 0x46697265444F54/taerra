@@ -131,6 +131,9 @@ public final class TaerraWebServerImpl implements TaerraWebServer {
 
   @Override
   public synchronized void start() {
+    if (!this.web.enabled()) {
+      return;
+    }
     final ClassLoader originalClassLoader = Thread.currentThread().getContextClassLoader();
     Thread.currentThread().setContextClassLoader(this.plugin.getClass().getClassLoader());
     try {
@@ -167,7 +170,6 @@ public final class TaerraWebServerImpl implements TaerraWebServer {
       final @NotNull String host = this.web.host();
       final int port = this.web.port();
       app.start(host, port);
-      this.running = true;
 
       this.progressTask =
           Bukkit.getScheduler()
@@ -190,6 +192,7 @@ public final class TaerraWebServerImpl implements TaerraWebServer {
                   0L,
                   20L);
 
+      this.running = true;
       this.plugin.getLogger().info("Web server listening on " + host + ":" + port);
       this.plugin.getLogger().info("Open the map at http://localhost:" + port);
     } catch (final Exception e) {
