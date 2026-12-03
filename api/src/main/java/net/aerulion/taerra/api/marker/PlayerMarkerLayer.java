@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
  *
  * <p>TAERRA holds none of its markers: it asks the layer's function for a player's markers whenever
  * that player, logged in, opens a world's map, so players who are not looking cost nothing. The web
- * map and the mod draw these markers apart from everyone's. All methods are thread safe.
+ * map draws these markers apart from everyone's. All methods are thread safe.
  */
 @ApiStatus.NonExtendable
 public interface PlayerMarkerLayer {

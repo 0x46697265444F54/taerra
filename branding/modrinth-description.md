@@ -1,16 +1,12 @@
-![TAERRA](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/description-header.png?v=419fb9af)
+![TAERRA](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/description-header.png?v=f3965c6d)
 
-**A live map of your Minecraft worlds, isometric or top-down, in the browser and in game.**
+**A live map of your Minecraft worlds, isometric or top-down, in the browser.**
 
-TAERRA renders your server's worlds into a map anyone can open in a browser, drawn block by block, with sunlight and shadows, seen from above or at an angle from all four sides. It keeps itself up to date as the world changes, shows who is online and where, and with the optional Fabric mod, players get the same map as a minimap, and a full world map in game.
+TAERRA renders your server's worlds into a map anyone can open in a browser, drawn block by block, with sunlight and shadows, seen from above or at an angle from all four sides. It keeps itself up to date as the world changes, shows who is online and where.
 
 Everything is rendered on the server. Visitors and players only download finished images, so the map is as fast on a phone as on a gaming PC.
 
 **[See it live on map.corpium.net →](https://map.corpium.net/)**
-
-![Showreel](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/section-showreel.png?v=338ec45a)
-
-<p><iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/7u9XtATjbF8" title="TAERRA showreel" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></p>
 
 ![Early access](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/section-early-access.png?v=004324dc)
 
@@ -32,30 +28,30 @@ If something breaks or looks wrong, or you have an idea, please report it on [Gi
 ### Live
 
 - **Players move live**, updated every second, with a player list, and a follow mode that keeps someone in view, even across worlds.
-- **Colors from the Locator Bar.** Every player wears the color of their dot on the Locator Bar, so you know who is who at a glance, on the map and in game.
+- **Colors from the Locator Bar.** Every player wears the color of their dot on the Locator Bar, so you know who is who at a glance, on the map.
 - **The map updates itself.** Every change is recorded, built by players or grown by nature, and redrawn at an interval you choose, 15 minutes by default. A spot changed a hundred times is drawn once.
-- **Watch it render.** A render shows its progress right on the map, with the time it has left, in the browser and in game. Staff start a full render of a world, or cancel one, from the map's right-click menu.
-- **Discover the world.** Discoverable regions stay under fog on your map until you walk into them, then clear for you alone, with a sound and a burst of sparks on the web map, a toast in the mod, or a line in chat without it. Every region shows as an outline in its own color, and gets its name and fill once you've found it, so you always see what is left to explore.
+- **Watch it render.** A render shows its progress right on the web map, with the time it has left. Staff start a full render of a world, or cancel one, from the map's right-click menu.
+- **Discover the world.** Discoverable regions stay under fog on your map until you walk into them, then clear for you alone, with a sound and a burst of sparks on the web map or a line in chat without it. Every region shows as an outline in its own color, and gets its name and fill once you've found it, so you always see what is left to explore.
 - **Installable as an app** on phones and desktops, when the map is served over HTTPS.
 
 ### Made for servers
 
-- **Logins without passwords.** The map's login menu shows a short code: type `/taerra login <code>` in game and that browser logs in by itself. `/taerra login` on its own sends a link instead, and a browser that is logged in shows a QR code that logs in a phone. Browsers stay logged in for 30 days, or as long as the server sets, down to until the browser closes, codes and links work once, for five minutes, and players are told in game whenever a browser logs in as them. `/taerra devices`, the map's account menu and the mod list every device that is logged in and log out any one of them. There are no accounts to create and no passwords to leak. Banned players are logged out of the web map on their own, and `/taerra logout <player>` logs anyone out by hand, say after taking their permissions away.
+- **Logins without passwords.** The map's login menu shows a short code: type `/taerra login <code>` in game and that browser logs in by itself. `/taerra login` on its own sends a link instead, and a browser that is logged in shows a QR code that logs in a phone. Browsers stay logged in for 30 days, or as long as the server sets, down to until the browser closes, codes and links work once, for five minutes, and players are told in game whenever a browser logs in as them. `/taerra devices` and the map's account menu list every device that is logged in and log out any one of them. There are no accounts to create and no passwords to leak. Banned players are logged out of the web map on their own, and `/taerra logout <player>` logs anyone out by hand, say after taking their permissions away.
 - **Private worlds and layers.** Keep a world or a layer hidden from everyone except logged-in players with the right permission. Or keep only where players in a world are private: everyone still sees who is online and in which world, and only staff see where. Players in worlds a viewer can't see are listed too, in an unknown world.
 - **Teleport from the map.** Logged-in players with permission right-click the map to teleport there.
-- **Waypoints, areas, and lines** in named groups and colors, private ones too, each with an optional description. Players with permission draw, move, and recolor them right on the map, in the browser or in game, with areas traced from selected chunks or clicked point by point, and lines straight or smooth. Every waypoint is a pixel badge in its color with an arrow pointing at the spot, edged in gold if it's a personal one, and an icon on it: 39 built in, any 8 × 8 PNG your staff upload or draw pixel by pixel on the web map or in the mod, or icons other plugins add. A layer can give its icon to every waypoint in it without one of its own. The mod shows waypoints as labels in the world itself, icons included.
-- **Waypoints of your own.** Every logged-in player can keep up to 100 waypoints, areas, and lines only they see, in the browser and in game. Without an icon of their own they show a gem, and their areas and lines are dashed, so they never pass for the server's. A list of them, on the web map and in the mod, sorts by name or distance, filters by world, hides single ones from the map, and exports any of them to a JSON file to share or back up, which imports again by adding to yours or replacing them. When you die, a Last Death waypoint marks the spot, replacing the one before. Other plugins can show players their own markers the same way, like their homes.
+- **Waypoints, areas, and lines** in named groups and colors, private ones too, each with an optional description. Players with permission draw, move, and recolor them right on the map in the browser, with areas traced from selected chunks or clicked point by point, and lines straight or smooth. Every waypoint is a pixel badge in its color with an arrow pointing at the spot, edged in gold if it's a personal one, and an icon on it: 39 built in, any 8 × 8 PNG your staff upload or draw pixel by pixel on the web map, or icons other plugins add. A layer can give its icon to every waypoint in it without one of its own.
+- **Waypoints of your own.** Every logged-in player can keep up to 100 waypoints, areas, and lines only they see, in the browser on the web map. Without an icon of their own they show a gem, and their areas and lines are dashed, so they never pass for the server's. A list of them, on the web map, sorts by name or distance, filters by world, hides single ones from the map, and exports any of them to a JSON file to share or back up, which imports again by adding to yours or replacing them. When you die, a Last Death waypoint marks the spot, replacing the one before. Other plugins can show players their own markers the same way, like their homes.
 - **Privacy built in.** Invisible or vanished players don't appear, and neither does anyone with `taerra.hide`. Players in spectator mode are listed like players in an unknown world, without where they are. Staff with `taerra.see.hidden-players` still see them all, marked as hidden, and staff with `taerra.see.fog` see through the fog of every region. Players who turned off server listings in their client show as an anonymous gray dot. Player heads are served by your server, so viewing the map never reveals a visitor's address to Mojang.
-- **One jar.** No database required, no CDN, and no separate admin panel: everything is configured in game, or on the settings page of the web map and the mod.
-- **A settings page** for staff with `taerra.config`, in the browser and in the mod: which worlds are on the map, their order and names, where each map ends, private worlds, layers and players, the built-in layers, the server name, the join hint, and how the renderer and its caches run. Every change applies right away, without a restart. Several staff can edit at once: the page shows who else has it open, and where, updates live as others save, and when two people changed the same setting, asks which to keep. Each setting shows who changed it last. The web server's port and address stay in game only, so the page can never cut itself off.
+- **One jar.** No database required, no CDN, and no separate admin panel: everything is configured in game, or on the settings page of the web map.
+- **A settings page** for staff with `taerra.config`, in the browser: which worlds are on the map, their order and names, where each map ends, private worlds, layers and players, the built-in layers, the server name, the join hint, and how the renderer and its caches run. Every change applies right away, without a restart. Several staff can edit at once: the page shows who else has it open, updates live as others save, and when two people changed the same setting, asks which to keep. Each setting shows who changed it last. The web server's port and address stay in game only, so the page can never cut itself off.
 - **Right-click any place** to copy its coordinates, or a link straight to it.
-- **Search everything.** Press `/` to find players, markers, worlds, or coordinates across every world, and jump there. The mod has the same search on a key of its own.
+- **Search everything.** Press `/` to find players, markers, worlds, or coordinates across every world, and jump there.
 - **Limit the map** to a circle, square, or rectangle, so it ends where your playable area does, with `/taerra limit` or on the settings page.
-- **Select chunks on the map**, in the browser or in game, to render them again.
-- **Regions you draw chunk by chunk**, in the browser or in game, each with a name shown on the map. Hide a region under fog while staff build there, or veil it in thin fog that only hints at what lies beneath. Make it discoverable, and every player clears the fog for themselves by walking in, a fog of war that is theirs alone. Players inside a region are hidden from everyone who hasn't discovered it.
+- **Select chunks on the map** in the browser, to render them again.
+- **Regions you draw chunk by chunk** in the browser, each with a name shown on the map. Hide a region under fog while staff build there, or veil it in thin fog that only hints at what lies beneath. Make it discoverable, and every player clears the fog for themselves by walking in, a fog of war that is theirs alone. Players inside a region are hidden from everyone who hasn't discovered it.
 - **Loaded chunks** as a private layer for staff, outlined by load level (entity ticking, ticking, loaded), with each area's players, force-loaded chunks and plugin tickets.
 - **Export the map as images** with `/taerra render image`.
-- **English and German** in the web map, the mod, and every in-game message.
+- **English and German** in the web map and every in-game message.
 
 ### Plays well with others
 
@@ -73,18 +69,6 @@ If something breaks or looks wrong, or you have an idea, please report it on [Gi
 - **Easy on your server.** Live updates cost the main thread about 2 ms per tick, full renders nothing at all: rendering runs on its own threads, half your CPU cores by default, always leaving at least two to the game.
 - **Light on disk.** Tiles are stored as compact indexed PNGs and only rewritten when they actually changed, in files or, for hosts that limit disk space, a MariaDB or MySQL database.
 
-![The mod](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/section-mod.png?v=02fa42ef)
-
-The optional Fabric mod brings the server's map into the game. Join a server running TAERRA, and it connects by itself, already logged in, so no `/taerra login` is needed in game:
-
-- a **full world map** on M that does everything the web map does: both views and all four rotations, layers, players and follow mode, waypoints, search on K, teleporting, chunk selection, and render progress. Right-click any spot to navigate there, set a waypoint, or copy its coordinates or a link
-- a **minimap** you can size, zoom, place on either side, and turn with the player, with the lines you pick below it: coordinates, Nether coordinates, chunk, facing, biome, weather, time, day, light level, real time, and FPS
-- **waypoints in the world** as labels where they are, with the distance, hidden and shown with B, a list of your own on J to filter, sort, hide, export and import them, and a key to set one where you stand, H by default
-- **navigation** to a waypoint, a player, or any spot on the map, started in game or from the web map while you play: a beacon beam where it is, and an arrow with the distance at the top of the screen, through the Nether too
-- the **server's settings page** for staff with `taerra.config`, the same as on the web map, from the mod's settings
-
-It only works on servers running the TAERRA plugin, and it renders nothing itself: it draws the images the server already made. It needs Fabric API. Mod Menu is optional, for the settings screen.
-
 ![Getting started](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/section-getting-started.png?v=1d46c996)
 
 1. **Install.** Put the plugin jar in `plugins/` and start the server. On its first start, Paper's library loader downloads the libraries the plugin needs, so the server needs internet access once.
@@ -94,7 +78,7 @@ It only works on servers running the TAERRA plugin, and it renders nothing itsel
 5. **Make it public.** Put the map behind a reverse proxy with HTTPS, on its own domain or under a path like `/map/`, and set its address with `/taerra config web.public-url https://map.example.com`. Login links and link previews in chat apps use it.
 6. **Name it.** `/taerra config web.name "My Server"` shows your server's name in the map's header, page title, and link previews.
 
-Every setting can also be changed in game with `/taerra config`, or on the settings page of the web map and the mod.
+Every setting can also be changed in game with `/taerra config`, or on the settings page of the web map.
 
 ![Commands](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/section-commands.png?v=47c06971)
 
@@ -113,17 +97,15 @@ Every setting can also be changed in game with `/taerra config`, or on the setti
 | `/taerra login [code]` | Log in to the web map |
 | `/taerra logout [player]` | Log out of the web map in every browser |
 | `/taerra devices` | See and log out your web map devices |
-| `/taerra mod` | See who plays with the TAERRA mod, and which build |
 | `/taerra debug` | Copy the versions and setup a bug report needs |
 
 ![Permissions](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/section-permissions.png?v=f3f283ed)
 
 | Permission | Default | Allows |
 |---|---|---|
-| `taerra.login` | everyone | `/taerra login`, `/taerra logout` and `/taerra devices`, and being logged in by the mod |
+| `taerra.login` | everyone | `/taerra login`, `/taerra logout` and `/taerra devices` |
 | `taerra.logout.others` | op | Logging other players out with `/taerra logout <player>` |
 | `taerra.status` | op | `/taerra status` |
-| `taerra.mods` | op | `/taerra mod` |
 | `taerra.debug` | op | `/taerra debug` |
 | `taerra.teleport` | op | Teleporting from the map and the waypoint list |
 | `taerra.render.world` | op | Rendering a whole world again, with `/taerra render full` or from the map |
@@ -132,7 +114,7 @@ Every setting can also be changed in game with `/taerra config`, or on the setti
 | `taerra.render.flush` | op | `/taerra render flush` |
 | `taerra.render.image` | op | `/taerra render image` |
 | `taerra.limit` | op | `/taerra limit` |
-| `taerra.config` | op | `/taerra config` and the settings on the map and in the mod |
+| `taerra.config` | op | `/taerra config` and the settings on the map |
 | `taerra.import` | op | `/taerra import` |
 | `taerra.waypoint.edit` | op | Adding, editing, moving and removing the server's waypoints, with `/taerra waypoint` or on the map |
 | `taerra.waypoint.private-groups` | op | Creating private waypoint groups |
@@ -153,8 +135,6 @@ The web map picks up permission changes while a player is online. With LuckPerms
 ![Requirements](https://raw.githubusercontent.com/aerulion/taerra/main/branding/images/modrinth/section-requirements.png?v=65cae706)
 
 - **Plugin:** Paper 26.3 and Java 25. Spigot and Folia are not supported.
-- **Mod:** Fabric Loader, Fabric API, and Minecraft 26.3, on a server running the TAERRA plugin.
-- **Updates:** when a new version of both comes out, update the plugin first. A mod newer than the server's plugin tells players to ask the server to update. Plugin and mod share one build counter, so their build numbers skip and don't have to match.
 
 Render threads and cache sizes are configurable, so you decide how much CPU and memory the map may use.
 

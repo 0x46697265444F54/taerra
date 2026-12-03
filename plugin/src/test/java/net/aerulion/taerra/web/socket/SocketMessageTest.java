@@ -16,8 +16,6 @@ import org.junit.jupiter.api.Test;
 class SocketMessageTest {
 
   private static final Set<SocketMessage> WEB_IGNORES = Set.of(SocketMessage.PONG);
-  private static final Set<SocketMessage> MOD_IGNORES =
-      Set.of(SocketMessage.PONG, SocketMessage.DEVICES);
 
   private static String sources(final String folder, final String suffix) throws IOException {
     try (final Stream<Path> files = Files.walk(Path.of(folder))) {
@@ -47,16 +45,12 @@ class SocketMessageTest {
   }
 
   @Test
-  @DisplayName("the web map and the mod handle every message the plugin sends")
+  @DisplayName("the web map handles every message the plugin sends")
   void clientsHandleEveryType() throws IOException {
     final String web = sources("src/main/resources/web/js", ".js");
-    final String mod = sources("../mod/src/main/java", ".java");
     for (final SocketMessage message : SocketMessage.values()) {
       if (!WEB_IGNORES.contains(message)) {
         assertTrue(web.contains(".on('" + message.type() + "'"), "web map: " + message.type());
-      }
-      if (!MOD_IGNORES.contains(message)) {
-        assertTrue(mod.contains("case \"" + message.type() + "\""), "mod: " + message.type());
       }
     }
   }

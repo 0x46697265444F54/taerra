@@ -1019,7 +1019,7 @@ class MarkerManager {
             action(0, 'coordinates', 'menu.coordinates', 'copy');
             action(0, 'link', 'waypoint.link');
         }
-        if (point && accountManager.usesMod()) {
+        if (point && accountManager.ownUuid()) {
             action(1, 'navigate', 'waypoint.navigate');
         }
         if (point && isWaypointLayer(layer) && accountManager.canTeleport()) {

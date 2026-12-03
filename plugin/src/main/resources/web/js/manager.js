@@ -234,7 +234,7 @@ class WaypointManager {
         action(waypoint.hidden ? 'hide' : 'show', waypoint.hidden ? 'manager.hidden' : 'manager.shown', () =>
             this.setHidden([waypoint.name], !waypoint.hidden)
         );
-        if (waypoint.type === 'point' && accountManager.usesMod()) {
+        if (waypoint.type === 'point' && accountManager.ownUuid()) {
             action('navigate', 'waypoint.navigate', () => this.hand('navigate', waypoint));
         }
         if (waypoint.type === 'point' && accountManager.canTeleport()) {

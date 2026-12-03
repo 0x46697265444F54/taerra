@@ -309,7 +309,7 @@
 <div class="lockup pixel" id="corner"><img alt="" src="../plugin/src/main/resources/web/images/icon.svg"><span>TAERRA</span></div>
 <div id="title">
     <div class="lockup pixel"><img alt="" src="../plugin/src/main/resources/web/images/icon.svg"><span></span></div>
-    <p class="tagline">One map, rendered on your server: in the browser, and in game.</p>
+    <p class="tagline">One map, rendered on your server: in the browser.</p>
     <div class="kicker pixel"></div>
 </div>
 <div id="stats">
@@ -368,8 +368,7 @@
         dimensions: bar(6),      // overworld, nether and end slammed in on three beats, then side by side
         web: bar(8),             // the web map, clicked through feature by feature
         speed: bar(19),          // Corpium's world renders while the numbers run, then a dive into its city
-        ingame: bar(23),         // the mod's screenshots, two beats each
-        features: bar(25),       // a feature a beat
+            features: bar(25),       // a feature a beat
         outro: bar(28),
         credit: bar(31),
         end: bar(32) + 2.4,      // the track stops on bar 32 and rings out
@@ -379,15 +378,6 @@
     // through the swell; the others take COVER seconds.
     const COVER = .54;
     const WAVES = [{cut: AT.title, cover: AT.title - BEAT}, {cut: AT.top}, {cut: AT.speed}, {cut: AT.outro}];
-    // The mod's screenshots, from branding/ingame/, 16:9, under one kicker, each with its own headline; a missing one
-    // shows where it goes.
-    const INGAME_KICKER = 'Fabric mod';
-    const INGAME = [
-        ['ingame-1.png', 'The world map, in game'],
-        ['ingame-2.png', 'Isometric, from all four sides'],
-        ['ingame-3.png', 'Regions and waypoints'],
-        ['ingame-4.png', 'A minimap, and waypoints in the world'],
-    ];
     // A feature a beat before the outro, the last held until the cubes cover it.
     const FEATURES = [
         'Logins without passwords', 'Private worlds and layers', 'Teleport from the map', 'Follow any player',
@@ -724,7 +714,7 @@
 
     // A flash of light on every hard cut: [time, strength].
     const FLASHES = [[AT.title, .9], [AT.dimensions, .7], [AT.dimensions + BEAT, .7], [AT.dimensions + 2 * BEAT, .7],
-        [bar(7), .5], [AT.web, .5], ...INGAME.map((_, i) => [AT.ingame + 2 * i * BEAT, .6]),
+        [bar(7), .5], [AT.web, .5],
         ...FEATURES.map((_, i) => [AT.features + i * BEAT, i % 4 ? .35 : .6])];
 
     function flash(t) {
@@ -778,9 +768,7 @@
             [WEB_AT.nether, AT.speed - AT.web - .3, 'Worlds', 'Every world on one map'],
         ].map(([a, b, kick, title]) => [AT.web + a + .1, AT.web + b - .05, kick, title]),
         [AT.speed + .4, AT.speed + 10 * B, 'Speed', 'A whole world in minutes'],
-        [AT.speed + 11 * B, AT.ingame - .05, 'Scale', 'From 12,000 blocks down to one'],
-        ...INGAME.map(([, title], i) => [AT.ingame + 2 * i * B + .05, AT.ingame + 2 * (i + 1) * B - .05, INGAME_KICKER, title,
-            AT.ingame + .05, AT.features - .05]),
+        [AT.speed + 11 * B, AT.features - .05, 'Scale', 'From 12,000 blocks down to one'],
     ];
 
     // The kicker typed out, the headline's words rising out of their slots and leaving the same way.
@@ -1266,55 +1254,6 @@
         show($('stats'), between(u, .1, 11 * B, .3));
     }
 
-    // In game: the game's window, drawn like the browser's, rises in, and the screenshots inside it cut every two beats,
-    // each whole and still, so its own edges show it is the game.
-    const GAME = {x: 320, y: 245, w: 1280, h: 720, bar: 40};
-
-    async function ingame(u) {
-        const i = Math.min(Math.floor(u / (2 * B)), INGAME.length - 1);
-        const img = await load(`ingame/${INGAME[i][0]}`);
-        const {x, y, w, h, bar} = GAME, enter = out(span(u, 0, .5)), zoom = lerp(.9, 1, enter) * (1 + .04 * span(u, 0, 8 * B));
-        g.save();
-        g.globalAlpha = clamp(enter * 2);
-        g.translate(W / 2, y + (h + bar) / 2 + (1 - enter) * 400);
-        g.scale(zoom, zoom);
-        g.translate(-W / 2, -(y + (h + bar) / 2));
-        const frame = new Path2D();
-        frame.roundRect(x, y, w, h + bar, 10);
-        shadowed(() => {
-            g.fillStyle = '#1e1e1f';
-            g.fill(frame);
-        });
-        g.clip(frame);
-        g.fillStyle = '#313233';
-        g.fillRect(x, y, w, bar);
-        g.fillStyle = '#545556';
-        for (let dot = 0; dot < 3; dot++) {
-            g.beginPath();
-            g.arc(x + 22 + 20 * dot, y + bar / 2, 6, 0, 2 * Math.PI);
-            g.fill();
-        }
-        g.font = '500 15px "Schibsted Grotesk"';
-        const title = 'Client', pill = g.measureText(title).width + 32;
-        g.fillStyle = '#1e1e1f';
-        g.beginPath();
-        g.roundRect(x + 94, y + 7, pill, bar - 14, 6);
-        g.fill();
-        g.fillStyle = '#a0a1a4';
-        g.textBaseline = 'middle';
-        g.fillText(title, x + 110, y + bar / 2 + 1);
-        if (img) {
-            g.imageSmoothingQuality = 'high';
-            g.drawImage(img, x, y + bar, w, h);
-        } else {
-            g.fillStyle = '#d4732f';
-            g.font = '32px QuinqueFive';
-            g.textAlign = 'center';
-            g.fillText(`branding/ingame/${INGAME[i][0]}`, x + w / 2, y + bar + h / 2);
-        }
-        g.restore();
-    }
-
     // aerulion's mark, with rays along its four outer edges like its wallpapers, arriving as Nyx figures do: its
     // outline traced as a hairline, then filled by a solid edge rising through it.
     const MARK = {height: 240, cx: W / 2, cy: 430};
@@ -1506,14 +1445,10 @@
             show(camera, 0);
         }
 
-        if (t >= AT.speed && t < AT.ingame) {
+        if (t >= AT.speed && t < AT.features) {
             await speed(t - AT.speed);
         } else {
             show($('stats'), 0);
-        }
-
-        if (t >= AT.ingame && t < AT.features) {
-            await ingame(t - AT.ingame);
         }
 
         if (t >= AT.features && t < AT.outro) {
@@ -1530,7 +1465,7 @@
         if (!slamming) {
             show(slam, 0);
         }
-        show($('source'), Math.max(between(t, AT.speed + .3, AT.ingame, .2), between(t, AT.features, AT.outro - COVER, .1)));
+        show($('source'), Math.max(between(t, AT.speed + .3, AT.features, .2), between(t, AT.features, AT.outro - COVER, .1)));
 
         credit(t - AT.credit);
         caption(t);

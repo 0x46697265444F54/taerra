@@ -15,7 +15,7 @@ public enum TaerraPermission {
   LOGIN(
       "login",
       "Lets the user log in to the web map with '/taerra login', see and log out their devices"
-          + " with '/taerra devices' and '/taerra logout', and be signed in by the mod.",
+          + " with '/taerra devices' and '/taerra logout'.",
       PermissionDefault.TRUE),
   LOGOUT_OTHERS(
       "logout.others",
@@ -25,17 +25,13 @@ public enum TaerraPermission {
       "status",
       "Lets the user see what the renderer is doing with '/taerra status'.",
       PermissionDefault.OP),
-  MODS(
-      "mods",
-      "Lets the user see who plays with the TAERRA mod with '/taerra mod'.",
-      PermissionDefault.OP),
   DEBUG(
       "debug",
       "Lets the user copy the versions and setup a bug report needs with '/taerra debug'.",
       PermissionDefault.OP),
   TELEPORT(
       "teleport",
-      "Lets the user teleport from the web map, the mod's map and their waypoint lists.",
+      "Lets the user teleport from the web map and their waypoint lists.",
       PermissionDefault.OP),
   RENDER_WORLD(
       "render.world",
@@ -66,8 +62,7 @@ public enum TaerraPermission {
       PermissionDefault.OP),
   CONFIG(
       "config",
-      "Lets the user change settings and choose worlds with '/taerra config', on the web map and"
-          + " in the mod.",
+      "Lets the user change settings and choose worlds with '/taerra config' or on the web map.",
       PermissionDefault.OP),
   IMPORT(
       "import",
@@ -96,8 +91,7 @@ public enum TaerraPermission {
       PermissionDefault.TRUE),
   ICON_EDIT(
       "icon.edit",
-      "Lets the user upload, rename, replace and delete the server's map icons on the map and in"
-          + " the mod.",
+      "Lets the user upload, rename, replace and delete the server's map icons on the web map.",
       PermissionDefault.OP),
   REGION_EDIT(
       "region.edit",

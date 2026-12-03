@@ -171,10 +171,7 @@ public final class Messages {
   }
 
   public static @NotNull Component joinHint(final @NotNull String mapUrl) {
-    final @NotNull Component mod = link("https://download.taerra.dev", tr("join_hint.mod"));
-    return mapUrl.isEmpty()
-        ? info("join_hint.mod_only", mod)
-        : info("join_hint.text", link(mapUrl, tr("login.open")), mod);
+    return info("join_hint.map", link(mapUrl, tr("login.open")));
   }
 
   public static @NotNull TranslatableComponent tr(

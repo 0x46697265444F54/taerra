@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeoutException;
@@ -32,7 +33,7 @@ public final class MapWebSocketHandlerImpl implements MapWebSocketHandler {
   private final @NotNull WebSettings web;
   private final @NotNull Map<WsContext, Connection> connections;
   private final @NotNull Map<WsContext, String> subscribedWorlds;
-  private final @NotNull Map<WsContext, String> settingsClients = new ConcurrentHashMap<>();
+  private final @NotNull Set<WsContext> settingsClients = ConcurrentHashMap.newKeySet();
   private final @NotNull ObjectMapper mapper;
 
   private volatile @Nullable Progress progress;
@@ -120,14 +121,13 @@ public final class MapWebSocketHandlerImpl implements MapWebSocketHandler {
 
   @Override
   public @NotNull List<Editor> settingsEditors() {
-    final @NotNull Map<String, Editor> editors = new LinkedHashMap<>();
-    this.settingsClients.forEach((ctx, client) -> {
+    final @NotNull Map<UUID, Editor> editors = new LinkedHashMap<>();
+    this.settingsClients.forEach(ctx -> {
       final @Nullable Connection connection = this.connections.get(ctx);
       final WebSessions.@Nullable Session session =
           connection == null ? null : this.sessions.session(connection.token());
       if (session != null && connection.viewer().uuid() != null) {
-        editors.putIfAbsent(
-            session.uuid() + "/" + client, new Editor(session.uuid(), session.name(), client));
+        editors.putIfAbsent(session.uuid(), new Editor(session.uuid(), session.name()));
       }
     });
     return editors.values().stream()
@@ -194,7 +194,7 @@ public final class MapWebSocketHandlerImpl implements MapWebSocketHandler {
       if (!viewer.equals(connection.viewer())) {
         this.connections.put(ctx, new Connection(connection.token(), viewer));
         send(ctx, SocketMessage.ACCOUNT.json());
-        if (!viewer.canConfigure() && this.settingsClients.remove(ctx) != null) {
+        if (!viewer.canConfigure() && this.settingsClients.remove(ctx)) {
           publishEditors();
         }
       }
@@ -221,7 +221,7 @@ public final class MapWebSocketHandlerImpl implements MapWebSocketHandler {
   private void onClose(final @NotNull WsContext ctx) {
     this.connections.remove(ctx);
     this.subscribedWorlds.remove(ctx);
-    if (this.settingsClients.remove(ctx) != null) {
+    if (this.settingsClients.remove(ctx)) {
       publishEditors();
     }
   }
@@ -249,11 +249,8 @@ public final class MapWebSocketHandlerImpl implements MapWebSocketHandler {
             Boolean.TRUE.equals(data.get("open"))
                 && connection != null
                 && connection.viewer().canConfigure();
-        final @NotNull String client = "mod".equals(data.get("client")) ? "mod" : "web";
         final boolean changed =
-            open
-                ? !client.equals(this.settingsClients.put(ctx, client))
-                : this.settingsClients.remove(ctx) != null;
+            open ? this.settingsClients.add(ctx) : this.settingsClients.remove(ctx);
         if (changed) {
           publishEditors();
         }

@@ -83,7 +83,7 @@ body:
     attributes:
       label: Before you send it
       options:
-        - label: I'm on the newest build from [download.taerra.dev](https://download.taerra.dev)
+        - label: I'm on the newest build from [Modrinth](https://modrinth.com/project/taerra/versions?l=paper)
           required: true
         - label: I searched the existing issues and this isn't one of them
           required: true

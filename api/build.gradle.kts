@@ -49,7 +49,7 @@ publishing {
                 name = "TAERRA API"
                 description =
                     "API for adding markers and layers to the TAERRA web map, and its events."
-                url = "https://taerra.dev"
+                url = "https://github.com/aerulion/taerra"
                 licenses {
                     license {
                         name = "TAERRA License"

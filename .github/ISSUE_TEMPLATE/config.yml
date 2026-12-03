@@ -7,5 +7,5 @@ contact_links:
     url: mailto:contact@taerra.dev
     about: Write to contact@taerra.dev instead of opening a public issue.
   - name: Downloads
-    url: https://download.taerra.dev
-    about: Every build of the plugin and the mod.
+    url: https://modrinth.com/project/taerra/versions?l=paper
+    about: Every build of the plugin.

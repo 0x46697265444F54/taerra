@@ -10,7 +10,6 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,7 +18,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.logging.Level;
@@ -36,7 +34,6 @@ public final class WebSessions {
   public static final @NotNull String COOKIE = "taerra_session";
   public static final int DEFAULT_DAYS = 30;
   public static final int MAX_DAYS = 3650;
-  private static final @NotNull Duration GAME_LIFETIME = Duration.ofDays(DEFAULT_DAYS);
   private static final @NotNull Duration BROWSER_LIFETIME = Duration.ofDays(1);
   public static final @NotNull Duration CODE_LIFETIME = Duration.ofMinutes(5);
   private static final int TOKEN_BYTES = 32;
@@ -58,14 +55,13 @@ public final class WebSessions {
   private final @NotNull Map<UUID, Failures> failures = new HashMap<>();
   private final @NotNull Map<String, Session> sessions = new HashMap<>();
   private final @NotNull Map<UUID, Set<String>> grants = new HashMap<>();
-  private final @NotNull Set<String> unsaved = new HashSet<>();
   private final @NotNull Map<String, Long> seen = new HashMap<>();
   private long seenSaved;
   private @NotNull IntSupplier days = () -> DEFAULT_DAYS;
   private @NotNull Runnable onChange = () -> {};
   private @NotNull Consumer<UUID> onDevices = _ -> {};
-  private @NotNull BiConsumer<Session, Boolean> onLogin = (_, _) -> {};
-  private @NotNull BiConsumer<Session, Boolean> onLogout = (_, _) -> {};
+  private @NotNull Consumer<Session> onLogin = _ -> {};
+  private @NotNull Consumer<Session> onLogout = _ -> {};
 
   public WebSessions(final @NotNull File file, final @NotNull Logger logger) {
     super();
@@ -106,11 +102,11 @@ public final class WebSessions {
     this.onDevices = listener;
   }
 
-  public synchronized void onLogin(final @NotNull BiConsumer<Session, Boolean> listener) {
+  public synchronized void onLogin(final @NotNull Consumer<Session> listener) {
     this.onLogin = listener;
   }
 
-  public synchronized void onLogout(final @NotNull BiConsumer<Session, Boolean> listener) {
+  public synchronized void onLogout(final @NotNull Consumer<Session> listener) {
     this.onLogout = listener;
   }
 
@@ -139,7 +135,8 @@ public final class WebSessions {
       if (uuid == null || name == null || expires < now) {
         continue;
       }
-      final long created = section.getLong(key + ".created", expires - GAME_LIFETIME.toMillis());
+      final long created =
+          section.getLong(key + ".created", expires - Duration.ofDays(DEFAULT_DAYS).toMillis());
       try {
         this.sessions.put(
             key,
@@ -182,9 +179,7 @@ public final class WebSessions {
 
   public synchronized @Nullable String linkCode(final @Nullable String token) {
     final @Nullable Session session = session(token);
-    return session == null || this.unsaved.contains(hash(token))
-        ? null
-        : createCode(session, session.expires());
+    return session == null ? null : createCode(session, session.expires());
   }
 
   public synchronized @Nullable Login redeem(
@@ -206,9 +201,7 @@ public final class WebSessions {
     final @NotNull String key = hash(token);
     final @NotNull List<Session> evicted =
         this.sessions.entrySet().stream()
-            .filter(entry ->
-                entry.getValue().uuid().equals(who.uuid())
-                    && !this.unsaved.contains(entry.getKey()))
+            .filter(entry -> entry.getValue().uuid().equals(who.uuid()))
             .sorted(Comparator.comparingLong(entry -> -entry.getValue().expires()))
             .skip(MAX_SESSIONS - 1)
             .map(Map.Entry::getKey)
@@ -220,8 +213,8 @@ public final class WebSessions {
     this.seen.put(key, now);
     save();
     this.onDevices.accept(who.uuid());
-    evicted.forEach(ended -> this.onLogout.accept(ended, false));
-    this.onLogin.accept(session, false);
+    evicted.forEach(this.onLogout);
+    this.onLogin.accept(session);
     return new Login(token, session);
   }
 
@@ -290,21 +283,6 @@ public final class WebSessions {
     return new Claim(login(who, now + lifetime(), device));
   }
 
-  public synchronized @NotNull String open(
-      final @NotNull UUID uuid, final @NotNull String name, final @Nullable String skin) {
-    final @NotNull String token = token();
-    final @NotNull String key = hash(token);
-    final long now = System.currentTimeMillis();
-    final @NotNull Session session =
-        new Session(uuid, name, skin, now + GAME_LIFETIME.toMillis(), now, null);
-    this.sessions.put(key, session);
-    this.seen.put(key, now);
-    this.unsaved.add(key);
-    this.onDevices.accept(uuid);
-    this.onLogin.accept(session, true);
-    return token;
-  }
-
   public synchronized @Nullable Session session(final @Nullable String token) {
     if (token == null) {
       return null;
@@ -317,7 +295,7 @@ public final class WebSessions {
     }
     if (now - this.seen.getOrDefault(key, 0L) >= SEEN_STEP.toMillis()) {
       this.seen.put(key, now);
-      if (!this.unsaved.contains(key) && now - this.seenSaved >= SEEN_SAVE.toMillis()) {
+      if (now - this.seenSaved >= SEEN_SAVE.toMillis()) {
         save();
       }
     }
@@ -333,16 +311,11 @@ public final class WebSessions {
         .map(entry ->
             new Active(
                 entry.getKey().substring(0, ID_LENGTH),
-                this.unsaved.contains(entry.getKey()),
                 entry.getValue().device(),
                 entry.getValue().created(),
                 this.seen.getOrDefault(entry.getKey(), entry.getValue().created()),
                 entry.getKey().equals(current)))
-        .sorted(
-            Comparator.comparing(Active::current)
-                .thenComparing(Active::game)
-                .thenComparingLong(Active::seen)
-                .reversed())
+        .sorted(Comparator.comparing(Active::current).thenComparingLong(Active::seen).reversed())
         .toList();
   }
 
@@ -351,10 +324,8 @@ public final class WebSessions {
         id.length() != ID_LENGTH
             ? null
             : this.sessions.entrySet().stream()
-                .filter(entry ->
-                    entry.getKey().startsWith(id)
-                        && entry.getValue().uuid().equals(uuid)
-                        && !this.unsaved.contains(entry.getKey()))
+                .filter(
+                    entry -> entry.getKey().startsWith(id) && entry.getValue().uuid().equals(uuid))
                 .map(Map.Entry::getKey)
                 .findFirst()
                 .orElse(null);
@@ -365,7 +336,7 @@ public final class WebSessions {
     save();
     this.onChange.run();
     this.onDevices.accept(uuid);
-    this.onLogout.accept(ended, false);
+    this.onLogout.accept(ended);
     return true;
   }
 
@@ -406,17 +377,6 @@ public final class WebSessions {
     }
   }
 
-  public synchronized void revoke(final @NotNull UUID uuid, final @NotNull String node) {
-    final @Nullable Set<String> granted = this.grants.get(uuid);
-    if (granted != null && granted.contains(node)) {
-      grant(
-          uuid,
-          granted.stream()
-              .filter(other -> !other.equals(node))
-              .collect(Collectors.toUnmodifiableSet()));
-    }
-  }
-
   public synchronized void end(final @Nullable String token) {
     if (token == null) {
       return;
@@ -424,13 +384,10 @@ public final class WebSessions {
     final @NotNull String key = hash(token);
     final @Nullable Session ended = this.sessions.remove(key);
     if (ended != null) {
-      final boolean game = this.unsaved.remove(key);
-      if (!game) {
-        save();
-      }
+      save();
       this.onChange.run();
       this.onDevices.accept(ended.uuid());
-      this.onLogout.accept(ended, game);
+      this.onLogout.accept(ended);
     }
   }
 
@@ -446,11 +403,10 @@ public final class WebSessions {
       }
     });
     if (!ended.isEmpty()) {
-      final @NotNull Set<String> game = new HashSet<>(this.unsaved);
       this.sessions.keySet().removeAll(ended.keySet());
       save();
       this.onChange.run();
-      ended.forEach((key, session) -> this.onLogout.accept(session, game.contains(key)));
+      ended.values().forEach(this.onLogout);
     }
     return ended.size();
   }
@@ -458,7 +414,6 @@ public final class WebSessions {
   private void save() {
     final long now = System.currentTimeMillis();
     this.sessions.values().removeIf(session -> session.expires() < now);
-    this.unsaved.retainAll(this.sessions.keySet());
     this.seen.keySet().retainAll(this.sessions.keySet());
     this.seenSaved = now;
     this.grants
@@ -473,9 +428,6 @@ public final class WebSessions {
     this.grants.forEach(
         (uuid, granted) -> yaml.set("grants." + uuid, granted.stream().sorted().toList()));
     this.sessions.forEach((key, session) -> {
-      if (this.unsaved.contains(key)) {
-        return;
-      }
       yaml.set("sessions." + key + ".uuid", session.uuid().toString());
       yaml.set("sessions." + key + ".name", session.name());
       yaml.set("sessions." + key + ".skin", session.skin());
@@ -503,12 +455,7 @@ public final class WebSessions {
       @Nullable Device device) {}
 
   public record Active(
-      @NotNull String id,
-      boolean game,
-      @Nullable Device device,
-      long created,
-      long seen,
-      boolean current) {}
+      @NotNull String id, @Nullable Device device, long created, long seen, boolean current) {}
 
   public record Login(@NotNull String token, @NotNull Session session) {}
 

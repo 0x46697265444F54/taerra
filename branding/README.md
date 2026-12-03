@@ -55,8 +55,7 @@ the map: the `tiles/` and `tiles-iso/` the dev server renders with `PATCH`'s chu
 The speed figures are Corpium's main world, so the speed scene and the feature list show that world, loaded from
 <https://map.corpium.net> while rendering. The scenes' start times are `AT` at the top of its script, counted in
 bars of the track: "Never Give Up" by Enrize on AudioJungle, its 60 second version as `showcase-audio.wav`, 139.63 bpm,
-whose drop is 3.433 s in. The in-game scene shows `ingame/ingame-1.png` to `-4.png`, 16:9, captioned in
-`INGAME`; a missing one shows its file name instead. Another track needs `BEAT`, `DROP` and the scenes' bars changed to its own.
+whose drop is 3.433 s in. Another track needs `BEAT`, `DROP` and the scenes' bars changed to its own.
 
 The only sound is the music passed in. Music files are kept out of git: the track is licensed, not ours to publish.
 
@@ -65,15 +64,10 @@ The closing credit is aerulion's own brand, set by its Nyx guidelines (aerulion.
 curtain to close. `aerulion/mark.svg`, `Tektur-Bold.woff2` and `IBMPlexMono-Regular.woff2` (both SIL Open Font License)
 come from the aerulion.github.io brand folder.
 
-`modrinth-description.md` is the Modrinth project description. Its showreel is embedded by its YouTube ID. Every paragraph and list item in it is one line, never
-wrapped: Modrinth renders hard line breaks inconsistently. Its images are the
-committed `images/modrinth/` files on `main`, linked through raw.githubusercontent.com, which Modrinth shows without its
-image proxy. Its showreel is wrapped in a `<p>` so it gets a paragraph's margins like the images: Modrinth's own CSS sets
-every embed's width, which no attribute changes. Every run also gives those URLs in the description a `?v=` of the
-file's content, so browsers fetch a changed image anew: push the images, then paste the description into Modrinth again.
+`modrinth-description.md` is the Modrinth project description. Keep each paragraph and list item on one line because
+Modrinth renders hard line breaks inconsistently. The description links to the committed files in `images/modrinth/`.
+The generator appends a content hash to each image URL so browsers fetch updated images. Push the images before updating
+the project description on Modrinth.
 `python3 branding/generate.py none` only does that, rendering nothing.
-
-The `view` layout is a picture and nothing else, for taerra.dev to set its own copy over: `python3 branding/generate.py site/`
-writes the website's into `site/src/assets/` and its link preview into `site/public/og.png`.
 
 Changes here never trigger a release.

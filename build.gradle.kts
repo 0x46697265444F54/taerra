@@ -3,7 +3,6 @@ plugins {
     id("taerra.java-conventions") apply false
     alias(libs.plugins.spotless)
     alias(libs.plugins.paperweight.userdev) apply false
-    alias(libs.plugins.fabric.loom) apply false
 }
 
 repositories { mavenCentral() }
@@ -34,7 +33,7 @@ val devDatabases =
 spotless {
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude("**/build/**", "site/**")
+        targetExclude("**/build/**")
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
     }
     format("webMap") {
@@ -55,7 +54,7 @@ spotless {
             )
     }
     json {
-        target("plugin/src/main/resources/web/**/*.json", "mod/src/main/resources/**/*.json")
+        target("plugin/src/main/resources/web/**/*.json")
         jackson().version(libs.versions.jackson.get()).feature("INDENT_OUTPUT", true)
         endWithNewline()
     }
@@ -105,8 +104,8 @@ tasks {
 
     register("runDev") {
         group = "taerra"
-        description = "Starts the dev server and a client that joins it."
-        dependsOn(":plugin:runDevBundleServer", ":mod:runClient")
+        description = "Starts the dev server."
+        dependsOn(":plugin:runDevBundleServer")
     }
 
     register("startDevDatabases") {

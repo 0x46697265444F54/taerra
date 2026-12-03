@@ -15,10 +15,6 @@ public record Viewer(@Nullable UUID uuid, @NotNull Set<String> grants) {
     return config.worldVisible(worldName, this.grants::contains);
   }
 
-  public boolean usesMod() {
-    return this.grants.contains(WebGrants.MOD);
-  }
-
   public boolean canTeleport() {
     return has(TaerraPermission.TELEPORT);
   }

@@ -1,9 +1,0 @@
----
-interface Props {
-    text: string;
-}
-
-const parts = Astro.props.text.split(/\[([^\]]+)\]/);
----
-
-{parts.map((part, i) => (i % 2 ? <kbd>{part}</kbd> : part))}

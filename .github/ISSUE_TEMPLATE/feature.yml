@@ -16,9 +16,7 @@ body:
       options:
         - Plugin
         - Web map
-        - Mod
         - API
-        - Website
     validations:
       required: true
 

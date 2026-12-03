@@ -42,17 +42,3 @@ updates:
       - dependencies
       - python
     open-pull-requests-limit: 5
-
-  - package-ecosystem: bun
-    directory: /site
-    schedule:
-      interval: weekly
-      day: monday
-      time: "03:00"
-      timezone: UTC
-    commit-message:
-      prefix: ":arrow_up: deps:"
-    labels:
-      - dependencies
-      - website
-    open-pull-requests-limit: 5

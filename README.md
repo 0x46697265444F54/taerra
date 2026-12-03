@@ -5,20 +5,14 @@
 
 # TAERRA
 
-One map, rendered on your server: in the browser, and in game.
+TAERRA renders a live map of your Minecraft worlds on your Paper server. [Download the Paper plugin on Modrinth](https://modrinth.com/project/taerra/versions?l=paper).
 
 | Directory      | Part                                                                          |
 |----------------|-------------------------------------------------------------------------------|
 | `plugin/`      | The Paper plugin: renders the tiles, serves the web map                       |
 | `api/`         | The API other plugins add markers and layers and report block changes through, and its events |
-| `mod/`         | The Fabric mod: map screen and minimap, a viewer only                         |
 | `tools/mcdata` | Generates `block_data.json` and `colormaps.json`                              |
 | `branding/`    | Renders the logo and store images from the map tiles                          |
-| `site/`        | taerra.dev, the project's web page (Astro, Bun)                               |
-
-Rendering happens on the server and nowhere else. The mod draws the tiles the plugin serves and speaks the same HTTP
-API as the web map, which is why both live in one repository: a change to that API and every client of it belong in
-one commit.
 
 ## Prerequisites
 
@@ -26,7 +20,6 @@ one commit.
   from `.sdkmanrc` (with `sdkman_auto_env=true` it switches automatically on every entry into the directory).
 * **Python 3**. Only for `tools/mcdata`, see its [README](tools/mcdata/README.md), and `branding/`, see
   [its README](branding/README.md).
-* **Bun**. Only for the website in `site/`.
 
 ## Tasks
 
@@ -35,7 +28,6 @@ one commit.
 ./gradlew build                      # compile, test, jar
 ./gradlew :plugin:test --tests "WebSessionsTest"
 ./gradlew -q printVersion            # the version this build publishes under
-cd site && bun install && bun run dev # taerra.dev on http://localhost:4321
 ```
 
 **Run `preCommit` before committing.** CI fails on unformatted Java, Kotlin build scripts or JSON. `preCommit` formats
@@ -45,8 +37,7 @@ the lot, then runs the full build, so what it leaves behind is what the pipeline
 |------------------------------|----------------------------------------------------------------|
 | `preCommit`                  | Format everything, then build and test                         |
 | `:plugin:runDevBundleServer` | Paper in `run/`, with WorldEdit, WorldGuard, Chunky, LuckPerms |
-| `:mod:runClient`             | A Minecraft client with the mod loaded                         |
-| `runDev`                     | Both at once: offline-mode server, client joins as `TaerraDev` |
+| `runDev`                     | Starts the Paper development server |
 | `startDevDatabases`          | MariaDB on 3316 and MySQL on 3317 in Docker, all `taerra`      |
 | `stopDevDatabases`           | Stop them, keeping their tiles; `removeDevDatabases` drops them |
 | `installGitHooks`            | Point git at `.githooks` (any build does this)                 |
@@ -56,48 +47,30 @@ the lot, then runs the full build, so what it leaves behind is what the pipeline
 Build numbers, not semver. `<build>` is the run number of the release workflow.
 
 ```
-412-a1b2c3d        release, tagged plugin-412 (plugin) or mod-412 (mod)
+412-a1b2c3d        release, tagged plugin-412
 pr57-88-a1b2c3d    snapshot from PR #57
 a1b2c3d-dev        local build (-dirty-dev with uncommitted changes)
 ```
 
 Only a release starts with a number, so PR and local builds always sort below one. `./gradlew -q printVersion` is the
 single source of truth; no workflow assembles a version string. People read it as "Build 412": the jars are
-`taerra-paper-build-412-a1b2c3d.jar` and `taerra-fabric-build-412-a1b2c3d.jar`, while Maven coordinates and the plugin
-and mod metadata keep the plain version.
+named like `taerra-paper-build-412-a1b2c3d.jar`. Maven coordinates and plugin metadata use the plain version.
 
 ## Releases
 
-Every push to `main` releases whichever parts it changed.
+Changes to the plugin or API on `main` produce a GitHub prerelease tagged `plugin-<n>` and publish the API to GitHub Packages.
 
-| Touches            | Releases                          | Tags         |
-|--------------------|-----------------------------------|--------------|
-| anything else      | plugin jar, API → GitHub Packages | `plugin-<n>` |
-| `mod/`             | mod jar                           | `mod-<n>`    |
-| shared build files | both                              | both         |
-| `site/`            | taerra.dev → GitHub Pages         | moves `site` |
-
-Each release starts as a GitHub prerelease: it is a development build until it is published to Modrinth. `<n>` is the
-release workflow's run number, shared by both streams, so each stream's tags skip numbers. The shared build files are
-`gradle/`, `build-logic/`, the root build scripts and the wrapper. The website also counts the in-game shots, the
-showreel thumbnail and the web map's font and icons it takes from elsewhere; the rest of `branding/`, `.github/` and
-Markdown are excluded everywhere. Anything else counts as the plugin, so a new top-level file releases a build rather
-than silently not releasing one.
+The release stays in prerelease until it is published to Modrinth.
 
 Every release runs the whole Gradle build first, and the API is published in a second step, after every test has
-passed. The ten most recent releases per stream and the ten most recent API versions are kept, and so is every release
+passed. The ten most recent development releases and the ten most recent API versions are kept, and so is every release
 on Modrinth. `manual-cleanup.yml` runs the same cleanup on demand.
 
 Workflows that release, deploy or publish only run in `aerulion/taerra`, never in a fork.
 
 ## Modrinth
 
-Plugin and mod are one Modrinth project, told apart by loader. Nothing reaches it on its own: run the **Publish to
-Modrinth** workflow. By default it releases the newest `plugin-<n>` and the newest `mod-<n>` that are not on Modrinth
-yet; pick `plugin` or `mod` and a build number to release one part alone. It uploads each release's jar, never a
-rebuild, with the player-facing changes since the previous Modrinth version of that loader, turns its GitHub
-prerelease into a full release (the plugin's as Latest), deploys the website and announces each part on Discord. Only the ten most recent builds per stream still have a
-release to publish from.
+Run **Publish to Modrinth** to promote the newest Paper build, or enter a build number to select a specific GitHub release. The workflow uploads the tested jar with the player-facing changelog, promotes the GitHub release, and can announce the build on Discord.
 
 | Secret                                        | Value                                                                                                                                                    |
 |-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -113,20 +86,12 @@ Central versions can never be deleted, so this is the only path there. It needs:
 | `SIGNING_KEY`                          | An ASCII-armored PGP secret key whose public key is on a keyserver    |
 | `SIGNING_PASSWORD`                     | Its passphrase                                                        |
 
-## Website
-
-`site/` is [taerra.dev](https://taerra.dev), the project's page and its download page, built with Astro and Bun. CI
-runs `bun run check` (Prettier, ESLint, `astro check`) on every pull request that touches it. The download page lists
-every build on Modrinth and links each to its Modrinth version page: `bun run downloads` lists them from Modrinth's
-API, and without it the page shows none. `site.yml` is the only way to GitHub Pages and can be run by hand for a deploy
-alone.
-
 ## Commit messages
 
 `<gitmoji> <type>: <Subject>`. Eleven types, each with exactly one emoji.
 
 ```
-:sparkles: feat: Add minimap overlay
+:sparkles: feat: Add waypoint search
 :bug: fix(tiles): Correct seams between iso tiles
 :construction_worker: build!: Drop Java 21 support
 ```
@@ -163,8 +128,7 @@ the label is on:
 
 | PR changes | Gets                                                   |
 |------------|--------------------------------------------------------|
-| plugin     | `pr<n>-<build>-<commit>` of the API in GitHub Packages |
-| any part   | the plugin and mod jars as workflow artifacts          |
+| plugin     | API snapshot in GitHub Packages and plugin and API jars as workflow artifacts |
 
 All of it is listed in one comment on the PR. Removing the label or closing the PR deletes the API versions; the jar
 artifacts expire on their own. A pull request from a fork gets no secrets and no write access, so it is validated but

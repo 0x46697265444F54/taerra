@@ -17,7 +17,6 @@ import org.jetbrains.annotations.Nullable;
 
 public final class WebGrants {
 
-  public static final @NotNull String MOD = "taerra.mod";
   private static final long REFRESH_TICKS = 20L;
 
   private WebGrants() {
@@ -26,10 +25,7 @@ public final class WebGrants {
 
   public static @NotNull Set<String> of(
       final @NotNull Player player, final @NotNull TaerraConfig config) {
-    return Stream.concat(
-            nodes(config).filter(player::hasPermission),
-            ModHandshake.uses(player) ? Stream.of(MOD) : Stream.empty())
-        .collect(Collectors.toUnmodifiableSet());
+    return nodes(config).filter(player::hasPermission).collect(Collectors.toUnmodifiableSet());
   }
 
   public static @NotNull Stream<String> nodes(final @NotNull TaerraConfig config) {
@@ -53,8 +49,6 @@ public final class WebGrants {
                   granted.put(uuid, of(player, config));
                 } else if (Bukkit.getOfflinePlayer(uuid).isBanned()) {
                   sessions.endAll(uuid);
-                } else {
-                  sessions.revoke(uuid, MOD);
                 }
               }
               sessions.grant(granted);

@@ -40,7 +40,7 @@ Commit message rejected: $1
 
 Expected "<gitmoji> <type>: <Subject>", the subject starting with a capital letter:
 
-  :sparkles: feat: Add minimap overlay
+  :sparkles: feat: Add waypoint search
   :bug: fix(tiles): Correct seams between iso tiles
   :construction_worker: build!: Drop Java 21 support
 

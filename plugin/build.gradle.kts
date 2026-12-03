@@ -1,6 +1,3 @@
-import groovy.json.JsonOutput
-import groovy.json.JsonSlurper
-import java.util.UUID
 import net.minecrell.pluginyml.paper.PaperPluginDescription
 
 plugins {
@@ -114,13 +111,6 @@ tasks {
 
     check { dependsOn(webCheck) }
 
-    test {
-        inputs
-            .dir(rootProject.layout.projectDirectory.dir("mod/src/main/java"))
-            .withPropertyName("modSources")
-            .withPathSensitivity(PathSensitivity.RELATIVE)
-    }
-
     runDevBundleServer {
         runDirectory = rootProject.layout.projectDirectory.dir("run")
         args("-wworld-${libs.versions.paper.get().substringBefore(".build").replace(".", "-")}")
@@ -134,29 +124,6 @@ tasks {
             properties.writeText(
                 (lines + "level-seed=7212011082581230045").joinToString("\n", postfix = "\n")
             )
-        }
-        if (gradle.startParameter.taskNames.any { it.removePrefix(":") == "runDev" }) {
-            args("-o", "false")
-            val ops = rootProject.layout.projectDirectory.file("run/ops.json").asFile
-            doFirst {
-                val player = "TaerraDev"
-                val uuid = UUID.nameUUIDFromBytes("OfflinePlayer:$player".toByteArray()).toString()
-                @Suppress("UNCHECKED_CAST")
-                val entries =
-                    if (ops.exists()) JsonSlurper().parse(ops) as List<Map<String, Any>>
-                    else emptyList()
-                if (entries.none { it["uuid"] == uuid }) {
-                    val op =
-                        mapOf(
-                            "uuid" to uuid,
-                            "name" to player,
-                            "level" to 4,
-                            "bypassesPlayerLimit" to false,
-                        )
-                    ops.parentFile.mkdirs()
-                    ops.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(entries + op)))
-                }
-            }
         }
         downloadPlugins {
             modrinth("voidworld", "AhbiFdlx")
@@ -182,7 +149,7 @@ paper {
     version = project.version.toString()
     author = "aerulion"
     description = "A live isometric and top-down web map of your worlds."
-    website = "https://taerra.dev"
+    website = "https://github.com/aerulion/taerra"
     apiVersion = libs.versions.paper.get().substringBefore(".build")
     foliaSupported = false
     serverDependencies {

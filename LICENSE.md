@@ -10,10 +10,10 @@ TAERRA is source available. This is not an open-source license.
 
 ## 1. Definitions
 
-- **TAERRA** means the TAERRA server plugin, the TAERRA Fabric mod, the TAERRA API (`taerra-api`), the web map they
+- **TAERRA** means the TAERRA server plugin, the TAERRA API (`taerra-api`), the web map they
   serve, their source code, and their documentation, images and other assets, in any form the TAERRA project publishes
   them.
-- **Official channels** means <https://taerra.dev>, TAERRA's Modrinth project, TAERRA's source code repository, and any
+- **Official channels** means TAERRA's Modrinth project, TAERRA's source code repository, and any
   other place the TAERRA project itself publishes TAERRA.
 - **Branding** means the TAERRA name, the TAERRA logo and any name or logo confusingly similar to them, and the brand
   images, icons and artwork the TAERRA project publishes with TAERRA.
@@ -27,7 +27,6 @@ Free of charge, worldwide and without asking, you may:
 - download TAERRA from the official channels;
 - install and run the plugin on any number of Minecraft servers, including commercial servers, networks, and servers
   that charge players or accept payments or donations;
-- install and run the mod on any number of Minecraft clients;
 - let anyone use the web map your servers serve, publicly or privately;
 - keep copies of TAERRA on your own machines and deploy them to the servers you operate;
 - show TAERRA, its web map and anything rendered with it in screenshots, videos, streams, websites and other media,

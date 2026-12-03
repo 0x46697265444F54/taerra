@@ -254,17 +254,11 @@ function hideDeviceLink() {
 }
 
 function deviceName(device) {
-    if (device.game) {
-        return t('account.game');
-    }
     const browser = device.browser ?? t('account.browser');
     return device.os ? t('account.on', {browser, os: device.os}) : browser;
 }
 
 function deviceIcon(device) {
-    if (device.game) {
-        return 'game';
-    }
     return device.os === 'iPad' ? 'tablet' : device.os === 'iPhone' || device.os === 'Android' ? 'phone' : 'desktop';
 }
 
@@ -287,18 +281,14 @@ async function loadDevices() {
         ...devices.map((device) => {
             const row = element('li', 'row device');
             row.dataset.icon = deviceIcon(device);
-            row.classList.toggle('is-current', Boolean(device.current || device.game));
+            row.classList.toggle('is-current', Boolean(device.current));
             const text = element('span', 'row__text');
             text.append(
                 element('span', 'row__name', deviceName(device)),
-                element(
-                    'span',
-                    'row__meta',
-                    device.current ? t('account.thisDevice') : device.game ? t('account.inGame') : ago(device.seen)
-                )
+                element('span', 'row__meta', device.current ? t('account.thisDevice') : ago(device.seen))
             );
             row.append(text);
-            if (!device.current && !device.game) {
+            if (!device.current) {
                 const button = iconButton(
                     'logout',
                     t('account.endDeviceLabel', {device: deviceName(device)}),
@@ -398,10 +388,6 @@ function loggedIn() {
     return current !== null;
 }
 
-function usesMod() {
-    return current?.mod === true;
-}
-
 function ownUuid() {
     return current?.uuid ?? null;
 }
@@ -466,7 +452,6 @@ function canConfigure() {
 export const accountManager = {
     initialize,
     loggedIn,
-    usesMod,
     ownUuid,
     canTeleport,
     canEditMarkers,

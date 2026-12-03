@@ -2,19 +2,19 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {build, debugInfo, newest, stale, triage} from './triage-issue.mjs';
 
-const latest = {plugin: 412, mod: 410};
+const latest = {plugin: 412};
 
 function pluginBug(debug, where = 'Web map') {
     return `### Debug info\n\n\`\`\`text\n${debug}\n\`\`\`\n\n### Where\n\n${where}\n\n### What happened\n\nTiles stay grey`;
 }
 
-const debug = 'TAERRA debug\nPlugin: 400-a1b2c3d\nServer: Paper 26.3-17-abcdef0 (MC: 26.3)\nMods: none';
+const debug = 'TAERRA debug\nPlugin: 400-a1b2c3d\nServer: Paper 26.3-17-abcdef0 (MC: 26.3)\nIntegrations: none';
 
 test('reads the debug block wherever it was pasted', () => {
     assert.deepEqual(debugInfo(`Here:\n${debug}\n\nmore text`), {
         Plugin: '400-a1b2c3d',
         Server: 'Paper 26.3-17-abcdef0 (MC: 26.3)',
-        Mods: 'none'
+        Integrations: 'none'
     });
     assert.equal(debugInfo('no block'), null);
     assert.equal(debugInfo(`[01:05:43 INFO]: ${debug}`).Plugin, '400-a1b2c3d');
@@ -23,7 +23,6 @@ test('reads the debug block wherever it was pasted', () => {
 test('reads build numbers from versions and jar names', () => {
     assert.equal(build('412-a1b2c3d'), 412);
     assert.equal(build('pr7-412-a1b2c3d'), 412);
-    assert.equal(build('taerra-fabric-build-410-9f8e7d6.jar'), 410);
     assert.equal(build('a1b2c3d-dev'), null);
     assert.equal(build(undefined), null);
 });
@@ -51,21 +50,6 @@ test('a dev build is neither outdated nor missing', () => {
     assert.equal(result.comment, null);
 });
 
-test('a mod bug checks the mod build and the server it played on', () => {
-    const body = '### Debug info\n\n```text\nTAERRA debug\nMod: 409-1234567, protocol 6\nPlugin: 400-a1b2c3d\n```';
-    const result = triage({body, labels: ['bug', 'mod'], latest});
-    assert.deepEqual(result.add, ['outdated']);
-    assert.match(result.comment, /mod Build 409/);
-    assert.match(result.comment, /plugin Build 400/);
-});
-
-test('a mod bug without the debug block needs info, a typed build is enough', () => {
-    const missing = triage({body: '### Debug info\n\n_No response_', labels: ['bug', 'mod'], latest});
-    assert.deepEqual(missing.add, ['needs info']);
-    const typed = triage({body: '### Debug info\n\nmod 410-9f8e7d6', labels: ['bug', 'mod'], latest});
-    assert.equal(typed.comment, null);
-});
-
 test('a web map report gets its label, and a stopped web server gets a hint', () => {
     const web = 'TAERRA debug\nPlugin: 412-a1b2c3d\nBrowser: Mozilla/5.0\nScreen: 1440x900 at 2x';
     assert.deepEqual(triage({body: pluginBug(web, 'Something else'), labels: ['bug', 'plugin'], latest}).add,
@@ -76,8 +60,8 @@ test('a web map report gets its label, and a stopped web server gets a hint', ()
 });
 
 test('an idea gets a label for each part it names', () => {
-    const result = triage({body: '### Part\n\nWeb map, Mod\n\n### Your idea\n\nMore', labels: ['enhancement'], latest});
-    assert.deepEqual(result.add, ['web map', 'mod']);
+    const result = triage({body: '### Part\n\nWeb map\n\n### Your idea\n\nMore', labels: ['enhancement'], latest});
+    assert.deepEqual(result.add, ['web map']);
     assert.equal(result.comment, null);
 });
 
@@ -85,11 +69,9 @@ test('the newest build only counts full releases of that stream', () => {
     const releases = [
         {tag_name: 'plugin-412', prerelease: false, draft: false},
         {tag_name: 'plugin-415', prerelease: true, draft: false},
-        {tag_name: 'mod-420', prerelease: false, draft: false},
         {tag_name: 'site', prerelease: false, draft: false}
     ];
     assert.equal(newest(releases, 'plugin-'), 412);
-    assert.equal(newest(releases, 'mod-'), 420);
     assert.equal(newest([], 'plugin-'), null);
 });
 

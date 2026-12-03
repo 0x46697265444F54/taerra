@@ -24,7 +24,7 @@ on:
         type: boolean
         default: false
       upload-jars:
-        description: Upload the plugin and mod jars as the plugin-jars and mod-jars workflow artifacts.
+        description: Upload the plugin and API jars as the plugin-jars workflow artifact.
         required: false
         type: boolean
         default: false
@@ -157,15 +157,6 @@ jobs:
           path: |
             plugin/build/libs/*.jar
             api/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: 📤 Upload the mod jar
-        if: ${{ inputs.upload-jars }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: mod-jars
-          path: mod/build/libs/*.jar
           if-no-files-found: error
           retention-days: 7
 

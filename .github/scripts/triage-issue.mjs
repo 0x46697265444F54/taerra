@@ -9,9 +9,7 @@ const AREA_LABELS = {
 const PART_LABELS = {
     'Plugin': 'plugin',
     'Web map': 'web map',
-    'Mod': 'mod',
-    'API': 'api',
-    'Website': 'website'
+    'API': 'api'
 };
 
 export function sections(body) {
@@ -49,7 +47,7 @@ export function build(version) {
 
 function outdated(what, reported, latest) {
     return `This was reported on ${what} Build ${reported}, the newest is Build ${latest}. Please update from `
-        + '[download.taerra.dev](https://download.taerra.dev) and check whether it still happens, then edit this issue '
+        + '[Modrinth](https://modrinth.com/project/taerra/versions?l=paper) and check whether it still happens, then edit this issue '
         + 'with the new debug info.';
 }
 
@@ -80,24 +78,6 @@ export function triage({body, labels, latest}) {
         const area = AREA_LABELS[fields['Where']] ?? (info?.Browser ? 'web map' : null);
         if (area) {
             add.add(area);
-        }
-    }
-
-    if (has.has('bug') && has.has('mod')) {
-        const info = debugInfo(fields['Debug info']);
-        const mod = build(info?.Mod ?? fields['Debug info']);
-        if (mod === null) {
-            missing = true;
-            notes.push('Please add the debug info by editing this issue: open the map, then **Options...** and click '
-                + '**Report a Bug...**, which copies it. It says which builds, mods and GPU are involved.');
-        } else if (latest.mod !== null && mod < latest.mod) {
-            old = true;
-            notes.push(outdated('mod', mod, latest.mod));
-        }
-        const plugin = build(info?.Plugin);
-        if (plugin !== null && latest.plugin !== null && plugin < latest.plugin) {
-            notes.push(`The server runs plugin Build ${plugin}, the newest is Build ${latest.plugin}. If it is your `
-                + 'server, update it too.');
         }
     }
 

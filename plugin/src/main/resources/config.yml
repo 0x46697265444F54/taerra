@@ -18,7 +18,7 @@ web:
   # works here. Link previews in chat apps also need it to show the map's image.
   public-url: ""
   # The server's name, shown beside TAERRA in the web map's header, as its page title, in link
-  # previews, when the map is installed as an app, and in the mod's map screen. Empty shows TAERRA
+  # previews, when the map is installed as an app. Empty shows TAERRA
   # alone; /taerra config web.name "" empties it. Up to 32 letters, digits, spaces and - _ . , : ' & ( ) # ! ? +
   name: ""
   # Language codes shown in the web picker, for example [en, pl]. An empty list discovers all
@@ -28,9 +28,8 @@ web:
   # closed, and after a day at the latest. Sessions already logged in keep their length.
   session-days: 30
 
-# A chat hint a few seconds after joining that links the map (at web.public-url, when set) and the
-# mod. Skipped for players who already have the mod, and shown to each player at most once every
-# this many days (0 = never).
+# A chat hint linking the map when web.public-url is set. Shown at most once per player
+# every configured number of days (0 = never).
 join-hint:
   interval-days: 7
 

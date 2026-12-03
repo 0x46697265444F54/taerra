@@ -13,7 +13,6 @@ import net.aerulion.taerra.model.ChunkCoordinate;
 import net.aerulion.taerra.model.WorldKeys;
 import net.aerulion.taerra.rendering.RenderService;
 import net.aerulion.taerra.util.MainThread;
-import net.aerulion.taerra.web.auth.ModHandshake;
 import net.aerulion.taerra.web.auth.Viewer;
 import net.aerulion.taerra.web.auth.WebSessions;
 import net.aerulion.taerra.web.http.Requests;
@@ -33,7 +32,6 @@ public final class ActionRoutes implements Routes {
   private final @NotNull Plugin plugin;
   private final @NotNull Requests requests;
   private final @NotNull TaerraConfig taerraConfig;
-  private final @NotNull ModHandshake modHandshake;
   private final @NotNull Teleports teleports;
   private final @NotNull RenderService renders;
   private final @NotNull RenderFeedback renderFeedback;
@@ -42,7 +40,6 @@ public final class ActionRoutes implements Routes {
       final @NotNull Plugin plugin,
       final @NotNull Requests requests,
       final @NotNull TaerraConfig taerraConfig,
-      final @NotNull ModHandshake modHandshake,
       final @NotNull Teleports teleports,
       final @NotNull RenderService renders,
       final @NotNull RenderFeedback renderFeedback) {
@@ -50,7 +47,6 @@ public final class ActionRoutes implements Routes {
     this.plugin = plugin;
     this.requests = requests;
     this.taerraConfig = taerraConfig;
-    this.modHandshake = modHandshake;
     this.teleports = teleports;
     this.renders = renders;
     this.renderFeedback = renderFeedback;
@@ -84,10 +80,9 @@ public final class ActionRoutes implements Routes {
       ctx.status(400).result("Invalid teleport");
       return;
     }
-    final boolean announce = !this.modHandshake.isMod(ctx.cookie(WebSessions.COOKIE));
     ctx.future(() ->
         this.teleports
-            .teleport(uuid, request.world(), request.x(), request.y(), request.z(), announce)
+            .teleport(uuid, request.world(), request.x(), request.y(), request.z())
             .thenAccept(outcome ->
                 ctx.status(
                     switch (outcome) {

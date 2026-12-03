@@ -30,11 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       plugin: ${{ steps.detect.outputs.plugin }}
-      mod: ${{ steps.detect.outputs.mod }}
-      site: ${{ steps.detect.outputs.site }}
-      any: ${{ steps.detect.outputs.any }}
       build: >-
-        ${{ steps.detect.outputs.plugin == 'true' || steps.detect.outputs.mod == 'true'
+        ${{ steps.detect.outputs.plugin == 'true'
         || steps.workflow.outputs.changed == 'true' }}
     steps:
       - name: 📥 Checkout repository
@@ -150,29 +147,13 @@ jobs:
         && contains(github.event.pull_request.labels.*.name, 'deploy') }}
       upload-jars: ${{ contains(github.event.pull_request.labels.*.name, 'deploy') }}
 
-  site:
-    name: 🌐 Website
-    timeout-minutes: 15
-    needs: changes
-    if: needs.changes.outputs.site == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: 📥 Checkout repository
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-
-      - name: 🏗️ Check and build the website
-        uses: ./.github/actions/build-site
-
   comment:
     name: 💬 Update PR comment
     timeout-minutes: 5
     needs: [ changes, build ]
     if: >-
       always() && needs.changes.result == 'success'
-      && (needs.changes.outputs.plugin == 'true' || needs.changes.outputs.mod == 'true')
+      && needs.changes.outputs.plugin == 'true'
       && contains(github.event.pull_request.labels.*.name, 'deploy')
     permissions:
       contents: read
@@ -186,7 +167,6 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           VERSION: ${{ needs.build.outputs.version }}
           PLUGIN_CHANGED: ${{ needs.changes.outputs.plugin }}
-          MOD_CHANGED: ${{ needs.changes.outputs.mod }}
         with:
           script: |
             const marker = '🚀 **PR Snapshot deployed!**';
@@ -206,9 +186,6 @@ jobs:
                   `compileOnly("${process.env.API_COORDINATES}:${process.env.VERSION}")`,
                   '```'
                 ].join('\n'));
-              }
-              if (process.env.MOD_CHANGED === 'true') {
-                sections.push(`### 🗺️ Mod\n[mod-jars](${run}), version \`${process.env.VERSION}\`.`);
               }
             }
 
@@ -253,7 +230,7 @@ jobs:
   checks:
     name: ✅ Checks
     timeout-minutes: 60
-    needs: [ changes, commit-messages, scripts, build, site ]
+    needs: [ changes, commit-messages, scripts, build ]
     if: ${{ !cancelled() }}
     permissions:
       actions: read

@@ -42,7 +42,7 @@ jobs:
             const issue = context.payload.issue;
 
             const releases = await github.paginate(github.rest.repos.listReleases, {...repo, per_page: 100});
-            const latest = {plugin: newest(releases, 'plugin-'), mod: newest(releases, 'mod-')};
+            const latest = {plugin: newest(releases, 'plugin-')};
             const result = triage({body: issue.body, labels: issue.labels.map(label => label.name), latest});
             console.log(`Latest ${JSON.stringify(latest)}, result ${JSON.stringify(result)}`);
 

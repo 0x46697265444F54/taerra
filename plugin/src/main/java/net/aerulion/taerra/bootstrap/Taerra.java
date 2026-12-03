@@ -18,7 +18,6 @@ import net.aerulion.taerra.command.ImportSubCommand;
 import net.aerulion.taerra.command.LimitSubCommand;
 import net.aerulion.taerra.command.LoginSubCommand;
 import net.aerulion.taerra.command.LogoutSubCommand;
-import net.aerulion.taerra.command.ModSubCommand;
 import net.aerulion.taerra.command.RenderSubCommand;
 import net.aerulion.taerra.command.StatusSubCommand;
 import net.aerulion.taerra.command.TaerraCommands;
@@ -85,7 +84,6 @@ import net.aerulion.taerra.waypoint.WaypointEditor;
 import net.aerulion.taerra.waypoint.Waypoints;
 import net.aerulion.taerra.waypoint.WaypointsApiImpl;
 import net.aerulion.taerra.waypoint.WaypointsImpl;
-import net.aerulion.taerra.web.auth.ModHandshake;
 import net.aerulion.taerra.web.auth.WebGrants;
 import net.aerulion.taerra.web.auth.WebSessions;
 import net.aerulion.taerra.web.http.TaerraWebServer;
@@ -262,29 +260,26 @@ public final class Taerra extends JavaPlugin {
           new MapWebSocketHandlerImpl(this, configuration, webSessions, webSettings);
       webSessions.onChange(webSocketHandler::revalidate);
       webSessions.onDevices(uuid -> webSocketHandler.sendTo(uuid, SocketMessage.DEVICES.json()));
-      webSessions.onLogin((session, game) ->
+      webSessions.onLogin(session ->
           Events.fire(
               this,
               new WebLoginEvent(
                   getServer().getOfflinePlayer(session.uuid()),
-                  game,
+                  false,
                   session.device() == null ? null : session.device().browser(),
                   session.device() == null ? null : session.device().os())));
-      webSessions.onLogout((session, game) ->
+      webSessions.onLogout(session ->
           Events.fire(
               this,
               new WebLogoutEvent(
                   getServer().getOfflinePlayer(session.uuid()),
-                  game,
+                  false,
                   session.device() == null ? null : session.device().browser(),
                   session.device() == null ? null : session.device().os())));
       WebGrants.start(this, configuration, webSessions);
       if (getServer().getPluginManager().isPluginEnabled("LuckPerms")) {
         LuckPermsGrants.start(this, configuration, webSessions);
       }
-      final @NotNull ModHandshake modHandshake =
-          new ModHandshake(this, configuration, webSettings, webSessions);
-      modHandshake.start();
       getServer()
           .getPluginManager()
           .registerEvents(new JoinHint(this, configuration, webSettings), this);
@@ -398,7 +393,6 @@ public final class Taerra extends JavaPlugin {
               markers,
               playerBroadcaster,
               webSessions,
-              modHandshake,
               waypoints,
               personalWaypoints,
               renders,
@@ -446,7 +440,6 @@ public final class Taerra extends JavaPlugin {
               configuration,
               regions,
               discoveries,
-              modHandshake,
               (uuid, name) ->
                   webSocketHandler.sendTo(
                       uuid,
@@ -492,7 +485,6 @@ public final class Taerra extends JavaPlugin {
           webSettings,
           configEditor,
           webSessions,
-          modHandshake,
           markers,
           icons);
 
@@ -539,7 +531,6 @@ public final class Taerra extends JavaPlugin {
       final @NotNull WebSettings webSettings,
       final @NotNull ConfigEditor configEditor,
       final @NotNull WebSessions webSessions,
-      final @NotNull ModHandshake modHandshake,
       final @NotNull MarkerRegistryInternal markers,
       final @NotNull MarkerIconsImpl icons) {
     TaerraCommands.register(
@@ -555,14 +546,8 @@ public final class Taerra extends JavaPlugin {
             new LoginSubCommand(webSettings, configuration, webSessions),
             new LogoutSubCommand(webSessions),
             new DevicesSubCommand(webSessions),
-            new ModSubCommand(modHandshake),
             new DebugSubCommand(
                 new DebugReport(
-                    this,
-                    webSettings,
-                    this::webRunning,
-                    configuration,
-                    generatorService,
-                    modHandshake))));
+                    this, webSettings, this::webRunning, configuration, generatorService))));
   }
 }

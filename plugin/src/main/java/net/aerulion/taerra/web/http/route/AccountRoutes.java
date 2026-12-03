@@ -72,7 +72,6 @@ public final class AccountRoutes implements Routes {
                 Map.entry("uuid", session.uuid().toString()),
                 Map.entry("name", session.name()),
                 Map.entry("teleport", viewer.canTeleport()),
-                Map.entry("mod", viewer.usesMod()),
                 Map.entry("markers", viewer.canEditMarkers()),
                 Map.entry("privateGroups", viewer.canCreatePrivateGroups()),
                 Map.entry("personal", viewer.canKeepPersonalMarkers()),
@@ -161,7 +160,6 @@ public final class AccountRoutes implements Routes {
             .map(device -> {
               final @NotNull Map<String, Object> entry = new HashMap<>();
               entry.put("id", device.id());
-              entry.put("game", device.game());
               entry.put("browser", device.device() == null ? null : device.device().browser());
               entry.put("os", device.device() == null ? null : device.device().os());
               entry.put("created", device.created());

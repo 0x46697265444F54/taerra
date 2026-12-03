@@ -36,5 +36,5 @@ public sealed interface MapWebSocketHandler permits MapWebSocketHandlerImpl {
   @NotNull
   List<Editor> settingsEditors();
 
-  record Editor(@NotNull UUID uuid, @NotNull String name, @NotNull String client) {}
+  record Editor(@NotNull UUID uuid, @NotNull String name) {}
 }

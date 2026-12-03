@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
@@ -13,12 +12,9 @@ import net.aerulion.taerra.config.TaerraConfig;
 import net.aerulion.taerra.config.WebSettings;
 import net.aerulion.taerra.rendering.pipeline.RenderStatusSnapshot;
 import net.aerulion.taerra.rendering.pipeline.TileGeneratorService;
-import net.aerulion.taerra.web.auth.ModHandshake;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 public final class DebugReport {
 
@@ -44,22 +40,19 @@ public final class DebugReport {
   private final @NotNull BooleanSupplier webRunning;
   private final @NotNull TaerraConfig configuration;
   private final @NotNull TileGeneratorService generator;
-  private final @NotNull ModHandshake handshake;
 
   public DebugReport(
       final @NotNull Plugin plugin,
       final @NotNull WebSettings web,
       final @NotNull BooleanSupplier webRunning,
       final @NotNull TaerraConfig configuration,
-      final @NotNull TileGeneratorService generator,
-      final @NotNull ModHandshake handshake) {
+      final @NotNull TileGeneratorService generator) {
     super();
     this.plugin = plugin;
     this.web = web;
     this.webRunning = webRunning;
     this.configuration = configuration;
     this.generator = generator;
-    this.handshake = handshake;
   }
 
   public static @NotNull String issueUrl(
@@ -120,7 +113,6 @@ public final class DebugReport {
             render.zoomThreads(),
             render.totalQueuedTiles()));
     lines.add("Integrations: " + or(integrations()));
-    lines.add("Mods: " + or(mods()));
     return String.join("\n", lines);
   }
 
@@ -135,22 +127,5 @@ public final class DebugReport {
         .filter(Plugin::isEnabled)
         .map(found -> found.getName() + " " + found.getPluginMeta().getVersion())
         .collect(Collectors.joining(", "));
-  }
-
-  private @NotNull String mods() {
-    return Bukkit.getOnlinePlayers().stream()
-        .filter(ModHandshake::uses)
-        .map(this::modVersion)
-        .collect(Collectors.groupingBy(version -> version, Collectors.counting()))
-        .entrySet()
-        .stream()
-        .sorted(Map.Entry.comparingByKey())
-        .map(entry -> entry.getKey() + " (" + entry.getValue() + ")")
-        .collect(Collectors.joining(", "));
-  }
-
-  private @NotNull String modVersion(final @NotNull Player player) {
-    final @Nullable String version = this.handshake.version(player);
-    return version == null ? "unknown" : version;
   }
 }

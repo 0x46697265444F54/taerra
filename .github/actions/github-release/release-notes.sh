@@ -5,7 +5,7 @@ set -euo pipefail
 # Usage: release-notes.sh <prefix> <tag> [previous]
 # Writes the notes for HEAD since [previous], a tag or commit, or else since the newest <prefix> tag HEAD descends from.
 # With AUDIENCE=players only features, fixes and performance are listed, each linking its commit by its short hash:
-# the notes Modrinth, Discord and taerra.dev show.
+# the notes Modrinth and Discord show.
 
 prefix="${1:?a tag prefix is required}"
 tag="${2:?a tag is required}"
@@ -15,7 +15,7 @@ audience="${AUDIENCE:-contributors}"
 cd "$(git rev-parse --show-toplevel)"
 
 case "${prefix}" in
-  plugin- | mod-) stream="${prefix%-}" ;;
+  plugin-) ;;
   *)
     echo "::error::Unknown tag prefix '${prefix}'." >&2
     exit 1
@@ -24,10 +24,10 @@ esac
 
 source .github/actions/classify-changes/streams.sh
 
-touches_stream() {
+touches_plugin() {
   local file
   while IFS= read -r file; do
-    if in_stream "${stream}" "${file}"; then
+    if affects_plugin "${file}"; then
       return 0
     fi
   done < <(git diff-tree --root --no-commit-id --name-only -r --no-renames "$1")
@@ -55,14 +55,14 @@ changelog_link() {
 }
 
 if [ -z "${previous_commit}" ]; then
-  printf 'First tracked release of this stream.\n\n'
+  printf 'First tracked plugin release.\n\n'
   changelog_link
   exit 0
 fi
 
 head_commit="$(git rev-parse HEAD)"
 commits="$(git log --no-merges --format='%H%x09%an%x09%s' "${previous_commit}..HEAD" | while IFS= read -r line; do
-  if touches_stream "${line%%	*}"; then
+  if touches_plugin "${line%%	*}"; then
     printf '%s\n' "${line}"
   fi
 done)"

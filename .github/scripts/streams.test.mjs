@@ -4,8 +4,8 @@ import {test} from 'node:test';
 
 const script = new URL('../actions/classify-changes/streams.sh', import.meta.url).pathname;
 
-function streams(path) {
-    return execFileSync('bash', ['-c', `source "$0"; for s in plugin mod site; do in_stream "$s" "$1" && printf '%s ' "$s"; done; true`, script, path])
+function matchesPlugin(path) {
+    return execFileSync('bash', ['-c', `source "$0"; if affects_plugin "$1"; then printf plugin; fi`, script, path])
         .toString().trim();
 }
 
@@ -15,28 +15,22 @@ const expected = {
     'api/build.gradle.kts': 'plugin',
     'tools/mcdata/pyproject.toml': 'plugin',
     '.githooks/commit-msg': 'plugin',
-    'mod/src/main/java/net/aerulion/taerra/mod/TaerraClient.java': 'mod',
-    'mod/build.gradle.kts': 'mod',
-    'gradle/libs.versions.toml': 'plugin mod',
-    'build-logic/src/main/kotlin/taerra.java-conventions.gradle.kts': 'plugin mod',
-    'settings.gradle.kts': 'plugin mod',
-    'gradlew': 'plugin mod',
-    'plugin/src/main/resources/web/images/icon.svg': 'plugin site',
-    'plugin/src/main/resources/web/fonts/QuinqueFive-Regular.woff2': 'plugin site',
-    'plugin/src/main/resources/web/favicon.ico': 'plugin site',
-    'site/src/data/taerra.ts': 'site',
-    'branding/ingame/mod-map.png': 'site',
-    'branding/images/youtube/thumbnail.png': 'site',
-    '.github/actions/build-site/action.yml': 'site',
-    '.github/workflows/site.yml': 'site',
+    'gradle/libs.versions.toml': 'plugin',
+    'build-logic/src/main/kotlin/taerra.java-conventions.gradle.kts': 'plugin',
+    'settings.gradle.kts': 'plugin',
+    'gradlew': 'plugin',
+    'plugin/src/main/resources/web/images/icon.svg': 'plugin',
+    'plugin/src/main/resources/web/fonts/QuinqueFive-Regular.woff2': 'plugin',
+    'plugin/src/main/resources/web/favicon.ico': 'plugin',
+    'site/src/data/taerra.ts': '',
+    'mod/build.gradle.kts': '',
     'branding/generate.py': '',
     '.github/workflows/release.yml': '',
     '.github/actions/classify-changes/streams.sh': '',
     'README.md': '',
-    'plugin/README.md': '',
-    'site/README.md': ''
+    'plugin/README.md': ''
 };
 
 for (const [path, want] of Object.entries(expected)) {
-    test(`${path} is ${want || 'no stream'}`, () => assert.equal(streams(path), want));
+    test(`${path} is ${want || 'excluded'}`, () => assert.equal(matchesPlugin(path), want));
 }

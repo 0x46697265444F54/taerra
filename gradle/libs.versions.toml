@@ -24,9 +24,6 @@ griefprevention = "16.18.7"
 plotsquared = "7.6.0"
 guice = "7.0.0"
 minecraft = "26.3"
-fabric-loader = "0.19.5"
-fabric-api = "0.161.0+26.3"
-modmenu = "21.0.0"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
@@ -57,14 +54,10 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 spotless-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
-fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
-fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
-modmenu = { module = "com.terraformersmc:modmenu", version.ref = "modmenu" }
 google-java-format = { module = "com.google.googlejavaformat:google-java-format", version.ref = "google-java-format" }
 
 [plugins]
 paperweight-userdev = { id = "io.papermc.paperweight.userdev", version = "2.0.0-beta.24" }
 plugin-yml-paper = { id = "de.eldoria.plugin-yml.paper", version = "0.9.0" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
-fabric-loom = { id = "net.fabricmc.fabric-loom", version = "1.18.2" }
 run-paper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }

@@ -152,7 +152,6 @@ class PlayerManager {
             entry.body.classList.toggle('is-hidden', player.hidden === true);
             entry.button.classList.toggle('is-hidden', player.hidden === true);
             entry.tag.hidden = player.hidden !== true;
-            entry.mod.hidden = player.mod !== true;
             entry.coords.textContent = located(player)
                 ? `${player.x}, ${player.y}, ${player.z}`
                 : t('players.unlocated');
@@ -247,11 +246,9 @@ class PlayerManager {
         entry.button.dataset.followingLabel = t('players.following');
         entry.coords = element('span', 'row__meta');
         entry.tag = element('span', 'tag', t('players.hidden'));
-        entry.mod = element('span', 'tag tag--accent', t('players.mod'));
-        entry.mod.title = t('players.modHint');
         entry.world = element('span', 'tag player__world');
         const details = element('span', 'player__details');
-        details.append(entry.coords, entry.tag, entry.mod);
+        details.append(entry.coords, entry.tag);
         entry.button.append(avatar(player, 32), element('span', 'row__name', player.name), details, entry.world);
         entry.button.addEventListener('click', () => {
             if (this.followed === player.uuid) {
@@ -290,7 +287,7 @@ class PlayerManager {
             element('strong', 'title marker-popup__title', player.name),
             element('span', 'mono marker-popup__facts', `${player.x}, ${player.y}, ${player.z}`)
         );
-        if (accountManager.usesMod() && !player.anonymous && player.uuid !== accountManager.ownUuid()) {
+        if (accountManager.ownUuid() && !player.anonymous && player.uuid !== accountManager.ownUuid()) {
             const actions = element('div', 'menu__group');
             actions.append(
                 menuItem('navigate', t('waypoint.navigate'), () => {

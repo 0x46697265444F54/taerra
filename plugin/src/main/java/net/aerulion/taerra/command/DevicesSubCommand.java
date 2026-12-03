@@ -29,9 +29,6 @@ public final class DevicesSubCommand implements TaerraSubCommand {
 
   static @NotNull Component device(final WebSessions.@NotNull Active active) {
     final @Nullable Device device = active.device();
-    if (active.game()) {
-      return Messages.tr("devices.game");
-    }
     if (device == null || device.browser() == null) {
       return device == null || device.os() == null
           ? Messages.tr("devices.unknown")
@@ -92,15 +89,13 @@ public final class DevicesSubCommand implements TaerraSubCommand {
     lines.add(Messages.header(Messages.tr("devices.title")));
     for (final WebSessions.@NotNull Active device : devices) {
       lines.add(
-          device.game()
-              ? Messages.indent(device(device).color(Messages.VALUE), Messages.tr("devices.here"))
-              : Messages.indent(
-                  device(device).color(Messages.VALUE),
-                  ago(now - device.seen()),
-                  Messages.button(
-                      "/taerra devices logout " + device.id(), Messages.tr("devices.logout"))));
+          Messages.indent(
+              device(device).color(Messages.VALUE),
+              ago(now - device.seen()),
+              Messages.button(
+                  "/taerra devices logout " + device.id(), Messages.tr("devices.logout"))));
     }
-    if (devices.stream().filter(device -> !device.game()).count() > 1) {
+    if (devices.size() > 1) {
       lines.add(
           Messages.indent(Messages.button("/taerra logout", Messages.tr("devices.logout_all"))));
     }

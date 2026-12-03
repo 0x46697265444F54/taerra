@@ -6,10 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Fired when a player signs in to the web map on a device, or joins the server with the mod, after
- * the session is saved.
- */
+/** Fired when a player signs in to the web map on a device, after the session is saved. */
 public final class WebLoginEvent extends WebSessionEvent {
 
   private static final @NotNull HandlerList HANDLERS = new HandlerList();
@@ -18,7 +15,7 @@ public final class WebLoginEvent extends WebSessionEvent {
    * Creates the event.
    *
    * @param player the player the session belongs to
-   * @param inGame whether it is the session the mod holds while its player is in game
+   * @param inGame the legacy session flag
    * @param browser the browser the session was opened in, if known
    * @param os the operating system the session was opened on, if known
    */

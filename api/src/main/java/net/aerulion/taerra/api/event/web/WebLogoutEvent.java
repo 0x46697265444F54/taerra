@@ -8,8 +8,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Fired when a session ends: its player signs out, ends it from their device list, is signed out by
- * a command, leaves the server with the mod, or loses it to a newer one past the limit of sessions
- * per player. Sessions that run out after 30 days end without this event.
+ * a command, or loses it to a newer one past the limit of sessions per player. Sessions that run
+ * out after 30 days end without this event.
  */
 public final class WebLogoutEvent extends WebSessionEvent {
 
@@ -19,7 +19,7 @@ public final class WebLogoutEvent extends WebSessionEvent {
    * Creates the event.
    *
    * @param player the player the session belongs to
-   * @param inGame whether it is the session the mod holds while its player is in game
+   * @param inGame the legacy session flag
    * @param browser the browser the session was opened in, if known
    * @param os the operating system the session was opened on, if known
    */

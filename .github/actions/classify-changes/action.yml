@@ -1,22 +1,19 @@
 name: Classify changed files
 description: >-
-  Splits a diff into the three release streams. mod/ is the mod, shared build files are both, site/ and the files it
-  takes from elsewhere are the website, the rest of branding/ and .github/, and Markdown are none, anything else is the
-  plugin.
+  Detects changes that affect the Paper plugin and API.
 
 inputs:
   base:
     description: >-
-      The commit to diff against, and the fallback when 'release-tags' finds no tag. A stream with no usable base
-      is reported as changed.
+      The commit to diff against, and the fallback when 'release-tags' finds no tag. A missing base counts as a change.
     required: false
     default: ''
   release-tags:
-    description: Diff each stream against its own newest release tag instead of 'base'. Requires fetched tags.
+    description: Diff against the newest plugin release tag instead of 'base'. Requires fetched tags.
     required: false
     default: 'false'
   force:
-    description: Report every stream as changed without looking at the diff at all.
+    description: Report the plugin as changed without checking the diff.
     required: false
     default: 'false'
 
@@ -24,15 +21,6 @@ outputs:
   plugin:
     description: Whether the plugin or its API changed.
     value: ${{ steps.detect.outputs.plugin }}
-  mod:
-    description: Whether the mod changed.
-    value: ${{ steps.detect.outputs.mod }}
-  site:
-    description: Whether the website changed.
-    value: ${{ steps.detect.outputs.site }}
-  any:
-    description: Whether any stream changed.
-    value: ${{ steps.detect.outputs.any }}
 
 runs:
   using: composite
@@ -86,15 +74,15 @@ runs:
 
         source "${ACTION_PATH}/streams.sh"
 
-        stream_changed() {
-          local stream="$1" base="$2" files file
-          # --no-renames lists a moved file under both paths, so a move between streams counts for both.
+        plugin_changed() {
+          local base="$1" files file
+          # Check both names of moved files so moves into or out of the plugin are included.
           if ! files="$(git diff --name-only --no-renames "${base}...HEAD")"; then
-            echo "::warning::Could not diff ${stream} against ${base}, treating it as changed." >&2
+            echo "::warning::Could not diff plugin against ${base}, treating it as changed." >&2
             return 0
           fi
           while IFS= read -r file; do
-            if in_stream "${stream}" "${file}"; then
+            if affects_plugin "${file}"; then
               return 0
             fi
           done <<< "${files}"
@@ -102,40 +90,25 @@ runs:
         }
 
         classify() {
-          local stream="$1" pattern="$2" base
+          local base
           if [ "${FORCE}" = 'true' ]; then
-            echo "${stream}: forced." >&2
+            echo "plugin: forced." >&2
             printf 'true'
             return 0
           fi
-          if ! base="$(base_for "${pattern}")"; then
-            echo "${stream}: no usable base, treating it as changed." >&2
+          if ! base="$(base_for 'plugin-*')"; then
+            echo "plugin: no usable base, treating it as changed." >&2
             printf 'true'
             return 0
           fi
-          if stream_changed "${stream}" "${base}"; then
-            echo "${stream}: changed since $(git rev-parse --short=7 "${base}")." >&2
+          if plugin_changed "${base}"; then
+            echo "plugin: changed since $(git rev-parse --short=7 "${base}")." >&2
             printf 'true'
           else
-            echo "${stream}: unchanged since $(git rev-parse --short=7 "${base}")." >&2
+            echo "plugin: unchanged since $(git rev-parse --short=7 "${base}")." >&2
             printf 'false'
           fi
         }
 
-        plugin="$(classify plugin 'plugin-*')"
-        mod="$(classify mod 'mod-*')"
-        site="$(classify site 'site')"
-
-        any=false
-        if [ "${plugin}" = true ] || [ "${mod}" = true ] || [ "${site}" = true ]; then
-          any=true
-        fi
-
-        {
-          echo "plugin=${plugin}"
-          echo "mod=${mod}"
-          echo "site=${site}"
-          echo "any=${any}"
-        } >> "${GITHUB_OUTPUT}"
-
-        echo "plugin=${plugin} mod=${mod} site=${site}"
+        plugin="$(classify)"
+        echo "plugin=${plugin}" >> "${GITHUB_OUTPUT}"

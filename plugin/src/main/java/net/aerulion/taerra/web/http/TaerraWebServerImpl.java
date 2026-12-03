@@ -25,7 +25,6 @@ import net.aerulion.taerra.storage.TileStorage;
 import net.aerulion.taerra.waypoint.PersonalWaypoints;
 import net.aerulion.taerra.waypoint.WaypointEditor;
 import net.aerulion.taerra.waypoint.Waypoints;
-import net.aerulion.taerra.web.auth.ModHandshake;
 import net.aerulion.taerra.web.auth.WebSessions;
 import net.aerulion.taerra.web.http.route.AccountRoutes;
 import net.aerulion.taerra.web.http.route.ActionRoutes;
@@ -79,7 +78,6 @@ public final class TaerraWebServerImpl implements TaerraWebServer {
       final @NotNull MarkerRegistryInternal markers,
       final @NotNull PlayerPositionBroadcaster players,
       final @NotNull WebSessions sessions,
-      final @NotNull ModHandshake modHandshake,
       final @NotNull Waypoints waypoints,
       final @NotNull PersonalWaypoints personalWaypoints,
       final @NotNull RenderService renders,
@@ -124,8 +122,7 @@ public final class TaerraWebServerImpl implements TaerraWebServer {
                 plugin, requests, taerraConfig, waypoints, personalWaypoints, waypointEditor),
             new NavigationRoutes(requests, taerraConfig, preferences),
             new LayerRoutes(requests, wsHandler, preferences),
-            new ActionRoutes(
-                plugin, requests, taerraConfig, modHandshake, teleports, renders, renderFeedback),
+            new ActionRoutes(plugin, requests, taerraConfig, teleports, renders, renderFeedback),
             new SettingsRoutes(requests, configEditor, wsHandler),
             new RegionRoutes(
                 requests, taerraConfig, regionVisibility, regionEditor, renderFeedback),

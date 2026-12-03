@@ -2,7 +2,6 @@ package net.aerulion.taerra.web.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -82,35 +81,31 @@ class WebSessionsTest {
   }
 
   @Test
-  @DisplayName("every session reports its login and logout, the mod's in-game one marked as such")
+  @DisplayName("every session reports its login and logout")
   void reportsLoginsAndLogouts() {
     final @NotNull WebSessions sessions = sessions();
     final @NotNull List<String> seen = new ArrayList<>();
-    sessions.onLogin((session, game) -> seen.add("in " + game));
-    sessions.onLogout((session, game) -> seen.add("out " + game));
+    sessions.onLogin(session -> seen.add("in"));
+    sessions.onLogout(session -> seen.add("out"));
 
     final WebSessions.@Nullable Login login =
         sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), PHONE);
     assertNotNull(login);
-    sessions.end(sessions.open(PLAYER, "Steve", SKIN));
     sessions.end(login.token());
     sessions.end(login.token());
-    assertEquals(List.of("in false", "in true", "out true", "out false"), seen);
+    assertEquals(List.of("in", "out"), seen);
 
     seen.clear();
     sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), PHONE);
-    sessions.open(PLAYER, "Steve", SKIN);
-    assertEquals(2, sessions.endAll(PLAYER));
-    assertEquals(List.of("in false", "in true"), seen.subList(0, 2));
-    assertEquals(Set.of("out false", "out true"), Set.copyOf(seen.subList(2, 4)));
+    assertEquals(1, sessions.endAll(PLAYER));
+    assertEquals(List.of("in", "out"), seen);
 
     seen.clear();
     for (int i = 0; i <= 10; i++) {
       sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), PHONE);
     }
-    assertEquals(11, seen.stream().filter("in false"::equals).count());
-    assertEquals(
-        List.of("out false"), seen.stream().filter(line -> line.startsWith("out")).toList());
+    assertEquals(11, seen.stream().filter("in"::equals).count());
+    assertEquals(List.of("out"), seen.stream().filter(line -> line.startsWith("out")).toList());
   }
 
   @Test
@@ -198,10 +193,9 @@ class WebSessionsTest {
   }
 
   @Test
-  @DisplayName("a player keeps at most ten browser sessions, never losing the newest or the mod's")
+  @DisplayName("a player keeps at most ten browser sessions, keeping the newest")
   void sessionsPerPlayerAreCapped() {
     final @NotNull WebSessions sessions = sessions();
-    final @NotNull String mod = sessions.open(PLAYER, "Steve", SKIN);
     final @NotNull List<String> tokens = new java.util.ArrayList<>();
     WebSessions.@Nullable Login last =
         sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), PHONE);
@@ -214,12 +208,11 @@ class WebSessionsTest {
     }
     assertNotNull(last);
     assertNotNull(sessions.session(last.token()));
-    assertNotNull(sessions.session(mod));
     assertEquals(9, tokens.stream().filter(token -> sessions.session(token) != null).count());
   }
 
   @Test
-  @DisplayName("a player sees their own devices and can log out a browser, but not the game")
+  @DisplayName("a player sees their own devices and can log out a browser")
   void devices() {
     final @NotNull WebSessions sessions = sessions();
     final @NotNull Device firefox = new Device("Firefox", "Windows");
@@ -227,50 +220,26 @@ class WebSessionsTest {
         sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), PHONE);
     final WebSessions.@Nullable Login desktop =
         sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), firefox);
-    final @NotNull String game = sessions.open(PLAYER, "Steve", SKIN);
     sessions.redeem(sessions.createCode(UUID.randomUUID(), "Alex", null), PHONE);
     assertNotNull(phone);
     assertNotNull(desktop);
 
     final @NotNull List<WebSessions.Active> devices = sessions.devices(PLAYER, desktop.token());
-    assertEquals(3, devices.size());
+    assertEquals(2, devices.size());
     assertTrue(devices.get(0).current());
     assertEquals(firefox, devices.get(0).device());
-    assertTrue(devices.get(1).game());
-    assertEquals(PHONE, devices.get(2).device());
+    assertEquals(PHONE, devices.get(1).device());
 
-    assertFalse(sessions.endDevice(UUID.randomUUID(), devices.get(2).id()));
-    assertFalse(sessions.endDevice(PLAYER, devices.get(1).id()));
-    assertFalse(sessions.endDevice(PLAYER, devices.get(2).id().substring(1)));
-    assertTrue(sessions.endDevice(PLAYER, devices.get(2).id()));
+    assertFalse(sessions.endDevice(UUID.randomUUID(), devices.get(1).id()));
+    assertFalse(sessions.endDevice(PLAYER, devices.get(1).id().substring(1)));
+    assertTrue(sessions.endDevice(PLAYER, devices.get(1).id()));
     assertNull(sessions.session(phone.token()));
-    assertNotNull(sessions.session(game));
 
     final @NotNull WebSessions restarted = sessions();
     restarted.load();
     final @NotNull List<WebSessions.Active> saved = restarted.devices(PLAYER, desktop.token());
     assertEquals(1, saved.size());
     assertEquals(firefox, saved.getFirst().device());
-  }
-
-  @Test
-  @DisplayName("a mod session works but never reaches the disk")
-  void modSessionStaysInMemory() {
-    final @NotNull WebSessions sessions = sessions();
-    final @NotNull String token = sessions.open(PLAYER, "Steve", SKIN);
-    assertNotNull(sessions.session(token));
-    assertFalse(Files.exists(this.folder.resolve("sessions.yml")), "opening writes nothing");
-
-    final WebSessions.@Nullable Login saved =
-        sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), PHONE);
-    assertNotNull(saved);
-    final @NotNull WebSessions restarted = sessions();
-    restarted.load();
-    assertNull(restarted.session(token));
-    assertNotNull(restarted.session(saved.token()));
-
-    sessions.end(token);
-    assertNull(sessions.session(token));
   }
 
   @Test
@@ -285,8 +254,9 @@ class WebSessionsTest {
         sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), PHONE);
     final WebSessions.@Nullable Login second =
         sessions.redeem(sessions.createCode(PLAYER, "Steve", SKIN), PHONE);
+    final @NotNull UUID alex = UUID.randomUUID();
     final WebSessions.@Nullable Login other =
-        sessions.redeem(sessions.createCode(UUID.randomUUID(), "Alex", null), PHONE);
+        sessions.redeem(sessions.createCode(alex, "Alex", null), PHONE);
     assertNotNull(first);
     assertNotNull(second);
     assertNotNull(other);
@@ -295,10 +265,9 @@ class WebSessionsTest {
     sessions.end("unknown");
     assertEquals(1, ends.get(), "only an ended session notifies");
     assertEquals(
-        List.of(PLAYER, PLAYER, devices.get(2), PLAYER),
+        List.of(PLAYER, PLAYER, alex, PLAYER),
         devices,
         "logins and ends tell the account's devices");
-    assertNotEquals(PLAYER, devices.get(2));
     assertNull(sessions.session(first.token()));
     assertNotNull(sessions.session(second.token()));
 

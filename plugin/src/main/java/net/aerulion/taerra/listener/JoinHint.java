@@ -4,7 +4,6 @@ import java.util.concurrent.TimeUnit;
 import net.aerulion.taerra.chat.Messages;
 import net.aerulion.taerra.config.TaerraConfig;
 import net.aerulion.taerra.config.WebSettings;
-import net.aerulion.taerra.web.auth.ModHandshake;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -46,7 +45,7 @@ public final class JoinHint implements Listener {
   }
 
   private void show(final @NotNull Player player) {
-    if (this.config.enabledWorlds().isEmpty() || ModHandshake.uses(player)) {
+    if (this.config.enabledWorlds().isEmpty() || this.web.publicUrl().isBlank()) {
       return;
     }
     final long now = System.currentTimeMillis();

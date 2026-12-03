@@ -183,7 +183,7 @@ class SettingsDialog {
     }
 
     announce() {
-        wsManager.send({type: 'settings', open: true, client: 'web'});
+        wsManager.send({type: 'settings', open: true});
     }
 
     async open() {
@@ -444,20 +444,18 @@ class SettingsDialog {
     renderEditors() {
         const box = $('settings-editors');
         const me = accountManager.ownUuid();
-        const others = this.editors.filter((editor) => !(editor.uuid === me && editor.client === 'web'));
+        const others = this.editors.filter((editor) => editor.uuid !== me);
         box.replaceChildren(
             ...others.map((editor) => {
                 const item = element('span', 'settings__editor');
-                const where = t(editor.client === 'mod' ? 'settings.inGame' : 'settings.inBrowser');
-                const name = editor.uuid === me ? t('settings.you') : editor.name;
-                item.title = t('settings.editing', {name, where});
+                const name = editor.name;
+                item.title = t('settings.editing', {name});
                 const head = document.createElement('img');
                 head.className = 'settings__editor-head';
                 head.alt = '';
                 head.src = `api/avatars/${editor.uuid}.png`;
                 head.addEventListener('error', () => (head.src = FALLBACK_AVATAR), {once: true});
                 item.append(head, element('span', 'settings__editor-name', name));
-                item.dataset.client = editor.client;
                 return item;
             })
         );

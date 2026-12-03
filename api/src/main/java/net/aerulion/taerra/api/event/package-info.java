@@ -3,7 +3,7 @@
  * event.
  *
  * <p>Every event fires on the server thread. Most report a change after it was saved, wherever it
- * came from: the web map, the mod, a command or TAERRA itself. {@link
+ * came from: the web map, a command or TAERRA itself. {@link
  * net.aerulion.taerra.api.event.web.WebTeleportEvent} fires before its teleport and can stop it.
  *
  * <p>The abstract classes group related events and hold what they share. Bukkit only listens to the

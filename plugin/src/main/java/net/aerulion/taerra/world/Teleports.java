@@ -29,8 +29,7 @@ public final class Teleports {
       final @NotNull String worldName,
       final int x,
       final @Nullable Integer y,
-      final int z,
-      final boolean announce) {
+      final int z) {
     return MainThread.compose(
             this.plugin,
             () -> {
@@ -58,7 +57,7 @@ public final class Teleports {
                     return player
                         .teleportAsync(to, PlayerTeleportEvent.TeleportCause.PLUGIN)
                         .thenApply(teleported -> {
-                          if (teleported && announce) {
+                          if (teleported) {
                             player.sendMessage(
                                 Messages.webTeleport(
                                     x + " " + feet + " " + z, WorldKeys.id(world)));

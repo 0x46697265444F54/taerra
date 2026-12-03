@@ -1,22 +1,11 @@
 name: 🟢 Publish to Modrinth
 
-# Promotes development builds to Modrinth releases: the jars attached to their GitHub releases, so what ships is exactly
-# what was tested. Plugin and mod are one Modrinth project, told apart by loader. By default it releases the newest
-# plugin and the newest mod build that are still GitHub prereleases, each of them only if it is new; plugin or mod
-# picks one part, its newest build or the one given. A plugin build's API is rebuilt and tested at its tag and
-# published to Maven Central under the same version. The website, whose download page lists the Modrinth versions, is
-# deployed once after every part is uploaded, and each part is announced on Discord in its own message.
+# Promotes a tested Paper jar from a GitHub release. The API is rebuilt at the same tag.
 on:
   workflow_dispatch:
     inputs:
-      part:
-        description: What to publish. newest is every part whose newest build is not released yet.
-        required: true
-        type: choice
-        options: [ newest, plugin, mod ]
-        default: newest
       build:
-        description: The build number, n in its GitHub release plugin-<n> or mod-<n>. Empty is the newest build.
+        description: The build number, n in its GitHub release plugin-<n>. Empty is the newest build.
         required: false
         type: string
       channel:
@@ -45,9 +34,9 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     outputs:
-      targets: ${{ steps.publish.outputs.targets }}
+      build: ${{ steps.publish.outputs.build }}
       central: ${{ steps.publish.outputs.central }}
-      announcements: ${{ steps.publish.outputs.announcements }}
+      announcement: ${{ steps.publish.outputs.announcement }}
     steps:
       - name: 📥 Checkout the history
         uses: actions/checkout@v7
@@ -61,9 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          # The slug the mod, the plugin and the web map link to as well.
           SLUG: taerra
-          PART: ${{ inputs.part }}
           BUILD: ${{ inputs.build }}
           CHANNEL: ${{ inputs.channel }}
         run: |
@@ -77,10 +64,6 @@ jobs:
             echo "::error::'${BUILD}' is not a build number."
             exit 1
           fi
-          if [ "${PART}" = 'newest' ] && [ -n "${BUILD}" ]; then
-            echo "::error::A build number needs plugin or mod, not newest."
-            exit 1
-          fi
 
           modrinth() {
             curl --silent --show-error --fail-with-body --retry 3 --max-time 120 \
@@ -90,7 +73,6 @@ jobs:
           api='https://api.modrinth.com/v2'
           project="$(modrinth "${api}/project/${SLUG}")"
           id="$(jq -r '.id' <<< "${project}")"
-          mkdir results
 
           fetch() {
             for attempt in 1 2 3; do
@@ -101,16 +83,12 @@ jobs:
           }
 
           release() {
-            local part="$1" build="$2"
-            local TAG="${part}-${build}"
-            case "${part}" in
-              plugin) prefix='plugin-' loader='paper' jar='^taerra-paper-build-[0-9]+-[0-9a-f]+\.jar$' label='Paper' ;;
-              mod) prefix='mod-' loader='fabric' jar='^taerra-fabric-build-[0-9]+-[0-9a-f]+\.jar$' label='Fabric' ;;
-            esac
-
+            local build="$1"
+            local TAG="plugin-${build}" prefix=plugin- loader=paper label=Paper
+            local jar='^taerra-paper-build-[0-9]+-[0-9a-f]+\.jar$'
             git checkout --quiet --detach "${TAG}"
-            fetch "${TAG}" --dir "dist/${part}" --pattern "taerra-${loader}-build-*.jar"
-            file="$(find "dist/${part}" -maxdepth 1 -name '*.jar' -printf '%f\n' | grep -E "${jar}" | head -n 1 || true)"
+            fetch "${TAG}" --dir "dist/plugin" --pattern "taerra-${loader}-build-*.jar"
+            file="$(find "dist/plugin" -maxdepth 1 -name '*.jar' -printf '%f\n' | grep -E "${jar}" | head -n 1 || true)"
             if [ -z "${file}" ]; then
               echo "::error::The ${TAG} release has no ${label} jar."
               return 1
@@ -138,21 +116,13 @@ jobs:
                 changelog='The first release on Modrinth.'
               fi
 
-              dependencies='[]'
-              if [ "${loader}" = 'fabric' ]; then
-                fabric_api="$(modrinth "${api}/project/fabric-api" | jq -r '.id')"
-                mod_menu="$(modrinth "${api}/project/modmenu" | jq -r '.id')"
-                dependencies="$(jq -nc --arg api "${fabric_api}" --arg menu "${mod_menu}" \
-                  '[{project_id: $api, dependency_type: "required"}, {project_id: $menu, dependency_type: "optional"}]')"
-              fi
-
               jq -n --arg name "${name}" --arg version "${version}" --arg changelog "${changelog}" \
-                --argjson dependencies "${dependencies}" --arg minecraft "${minecraft}" --arg channel "${CHANNEL}" \
+                --arg minecraft "${minecraft}" --arg channel "${CHANNEL}" \
                 --arg loader "${loader}" --arg project "${id}" '{
                   name: $name,
                   version_number: $version,
                   changelog: $changelog,
-                  dependencies: $dependencies,
+                  dependencies: [],
                   game_versions: [$minecraft],
                   version_type: $channel,
                   loaders: [$loader],
@@ -160,14 +130,14 @@ jobs:
                   project_id: $project,
                   file_parts: ["file"],
                   primary_file: "file"
-                }' > "dist/${part}.json"
-              uploaded="$(modrinth --form "data=<dist/${part}.json;type=application/json" \
-                --form "file=@dist/${part}/${file}" "${api}/version" | jq -r '.id')"
+                }' > "dist/plugin.json"
+              uploaded="$(modrinth --form "data=<dist/plugin.json;type=application/json" \
+                --form "file=@dist/plugin/${file}" "${api}/version" | jq -r '.id')"
               new=true
               echo "Published ${name} (${version}, ${CHANNEL})."
             fi
             gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" --prerelease=false \
-              --latest="$([ "${part}" = plugin ] && echo true || echo false)"
+              --latest=true
             url="https://modrinth.com/project/${SLUG}/version/${uploaded}"
             echo "${url}"
             links="📥 [Download on Modrinth](${url})"
@@ -176,57 +146,34 @@ jobs:
             if [ "${CHANNEL}" != 'release' ]; then
               title="${name} (${CHANNEL})"
             fi
-            jq -n --arg part "${part}" --argjson build "${build}" --argjson new "${new}" --arg title "${title}" \
-              --arg url "${url}" --arg icon "$(jq -r '.icon_url // empty' <<< "${project}")" \
+            announcement="$(jq -nc --arg title "${title}" --arg url "${url}" \
+              --arg icon "$(jq -r '.icon_url // empty' <<< "${project}")" \
               --arg description "$(printf '%s\n\n%s\n' "${changelog}" "${links}")" \
-              '{part: $part, build: $build, new: $new, title: $title, url: $url, icon: $icon, description: $description}' \
-              > "results/${part}.json"
+              '{title: $title, url: $url, icon: $icon, description: $description}')"
+            {
+              echo "build=${build}"
+              if [ "${new}" = true ]; then
+                echo "central=${build}"
+              fi
+              echo "announcement=${announcement}"
+            } >> "$GITHUB_OUTPUT"
           }
 
-          case "${PART}" in
-            newest) parts=(plugin mod) ;;
-            *) parts=("${PART}") ;;
-          esac
-          failed=()
-          for part in "${parts[@]}"; do
-            build="${BUILD}"
-            if [ -z "${build}" ]; then
-              build="$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 1000 --json tagName --jq '.[].tagName' \
-                | sed -nE "s/^${part}-([0-9]+)$/\1/p" | sort -n | tail -n 1)"
-            fi
-            if [ -z "${build}" ]; then
-              echo "::error::There is no ${part} release."
-              failed+=("${part}")
-              continue
-            fi
-            # Released means promoted: a build on Modrinth that is still a prerelease still gets promoted and announced.
-            if [ "${PART}" = 'newest' ] && [ "$(gh release view "${part}-${build}" --repo "${GITHUB_REPOSITORY}" \
-              --json isPrerelease --jq '.isPrerelease')" = 'false' ]; then
-              echo "${part}-${build}, the newest ${part} build, is already released."
-              continue
-            fi
-            set +e
-            (set -e && release "${part}" "${build}")
-            status=$?
-            set -e
-            if [ "${status}" -ne 0 ]; then
-              echo "::error::Publishing ${part}-${build} failed."
-              failed+=("${part}")
-            fi
-          done
-
-          shopt -s nullglob
-          {
-            echo "targets=$(jq -sc 'map({part, build})' results/*.json /dev/null)"
-            echo "central=$(jq -r 'select(.part == "plugin" and .new) | .build' results/*.json /dev/null)"
-            echo "announcements=$(jq -sc 'map({key: .part, value: .}) | from_entries' results/*.json /dev/null)"
-          } >> "$GITHUB_OUTPUT"
-          if [ -z "$(ls results)" ] && [ "${#failed[@]}" -eq 0 ]; then
-            echo "::notice::Nothing new to release."
+          build="${BUILD}"
+          if [ -z "${build}" ]; then
+            build="$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 1000 --json tagName --jq '.[].tagName' \
+              | sed -nE 's/^plugin-([0-9]+)$/\1/p' | sort -n | tail -n 1)"
           fi
-          if [ "${#failed[@]}" -gt 0 ]; then
+          if [ -z "${build}" ]; then
+            echo "::error::There is no plugin release."
             exit 1
           fi
+          if [ -z "${BUILD}" ] && [ "$(gh release view "plugin-${build}" --repo "${GITHUB_REPOSITORY}" \
+            --json isPrerelease --jq '.isPrerelease')" = 'false' ]; then
+            echo "::notice::plugin-${build} is already released."
+            exit 0
+          fi
+          release "${build}"
 
   central:
     name: 🏛️ Maven Central
@@ -243,26 +190,11 @@ jobs:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
 
-  site:
-    name: 🌐 Website
-    needs: publish
-    if: ${{ !cancelled() && startsWith(needs.publish.outputs.targets, '[{') }}
-    permissions:
-      contents: write
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/site.yml
-
   released:
     name: 🏷️ Tell fixed issues
     timeout-minutes: 10
     needs: publish
-    if: ${{ !cancelled() && startsWith(needs.publish.outputs.targets, '[{') }}
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        include: ${{ fromJSON(needs.publish.outputs.targets) }}
+    if: ${{ !cancelled() && needs.publish.outputs.build != '' }}
     permissions:
       contents: read
       issues: write
@@ -278,19 +210,18 @@ jobs:
       - name: 🏷️ Comment on the issues this build fixes
         uses: actions/github-script@v9
         env:
-          PART: ${{ matrix.part }}
-          BUILD: ${{ matrix.build }}
-          URL: ${{ fromJSON(needs.publish.outputs.announcements)[matrix.part].url }}
+          BUILD: ${{ needs.publish.outputs.build }}
+          URL: ${{ fromJSON(needs.publish.outputs.announcement).url }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const {PART: part, BUILD: build, URL: url} = process.env;
+            const {BUILD: build, URL: url} = process.env;
             const repo = {owner: context.repo.owner, repo: context.repo.repo};
-            const name = `TAERRA Build ${build} for ${part === 'plugin' ? 'Paper' : 'Fabric'}`;
+            const name = `TAERRA Build ${build} for Paper`;
             const closed = await github.paginate(github.rest.issues.listForRepo, {
               ...repo,
               state: 'closed',
-              labels: part,
+              labels: 'plugin',
               per_page: 100
             });
             for (const issue of closed) {
@@ -304,7 +235,7 @@ jobs:
                 per_page: 100
               });
               const commit = events.filter(event => event.event === 'closed' && event.commit_id).at(-1)?.commit_id;
-              if (!commit || await exec.exec('git', ['merge-base', '--is-ancestor', commit, `${part}-${build}`],
+              if (!commit || await exec.exec('git', ['merge-base', '--is-ancestor', commit, `plugin-${build}`],
                 {ignoreReturnCode: true, silent: true}) !== 0) {
                 continue;
               }
@@ -319,18 +250,14 @@ jobs:
 
   announce:
     name: 💬 Announce on Discord
-    needs: [ publish, site ]
-    if: ${{ !cancelled() && inputs.announce && needs.site.result == 'success' && startsWith(needs.publish.outputs.targets, '[{') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.publish.outputs.targets) }}
+    needs: publish
+    if: ${{ !cancelled() && inputs.announce && needs.publish.outputs.build != '' }}
     uses: ./.github/workflows/notify-discord.yml
     with:
-      title: ${{ fromJSON(needs.publish.outputs.announcements)[matrix.part].title }}
-      url: ${{ fromJSON(needs.publish.outputs.announcements)[matrix.part].url }}
-      description: ${{ fromJSON(needs.publish.outputs.announcements)[matrix.part].description }}
-      icon: ${{ fromJSON(needs.publish.outputs.announcements)[matrix.part].icon }}
+      title: ${{ fromJSON(needs.publish.outputs.announcement).title }}
+      url: ${{ fromJSON(needs.publish.outputs.announcement).url }}
+      description: ${{ fromJSON(needs.publish.outputs.announcement).description }}
+      icon: ${{ fromJSON(needs.publish.outputs.announcement).icon }}
     secrets:
       WEBHOOK_ID: ${{ secrets.DISCORD_WEBHOOK_ID }}
       WEBHOOK_TOKEN: ${{ secrets.DISCORD_WEBHOOK_TOKEN }}

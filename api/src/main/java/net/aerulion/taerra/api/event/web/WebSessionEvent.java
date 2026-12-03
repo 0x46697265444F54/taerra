@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * An event about one web map session: a player signed in on one device, through a {@code /taerra
- * login} link, a pairing code, or the mod while its player is in game.
+ * login} link or a pairing code.
  */
 @ApiStatus.NonExtendable
 public abstract class WebSessionEvent extends TaerraEvent {
@@ -22,7 +22,7 @@ public abstract class WebSessionEvent extends TaerraEvent {
    * Creates an event about a session.
    *
    * @param player the player the session belongs to
-   * @param inGame whether it is the session the mod holds while its player is in game
+   * @param inGame the legacy session flag
    * @param browser the browser the session was opened in, if known
    * @param os the operating system the session was opened on, if known
    */
@@ -49,11 +49,12 @@ public abstract class WebSessionEvent extends TaerraEvent {
   }
 
   /**
-   * Returns whether this is the session the mod holds while its player is in game, which opens when
-   * they join with the mod and ends when they leave.
+   * Legacy session flag. TAERRA creates browser sessions.
    *
-   * @return {@code true} for the mod's in-game session
+   * @return the legacy session flag
+   * @deprecated TAERRA creates browser sessions
    */
+  @Deprecated(forRemoval = true)
   public boolean inGame() {
     return this.inGame;
   }
@@ -61,7 +62,7 @@ public abstract class WebSessionEvent extends TaerraEvent {
   /**
    * Returns the browser the session was opened in, like {@code Firefox}.
    *
-   * @return the browser, or {@code null} if unknown or the session is the mod's
+   * @return the browser, or {@code null} if unknown
    */
   public @Nullable String browser() {
     return this.browser;
@@ -70,7 +71,7 @@ public abstract class WebSessionEvent extends TaerraEvent {
   /**
    * Returns the operating system the session was opened on, like {@code Windows}.
    *
-   * @return the operating system, or {@code null} if unknown or the session is the mod's
+   * @return the operating system, or {@code null} if unknown
    */
   public @Nullable String os() {
     return this.os;

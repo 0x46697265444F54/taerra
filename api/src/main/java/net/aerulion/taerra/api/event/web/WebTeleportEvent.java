@@ -9,9 +9,9 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired when a player teleports by clicking the web map or the mod's map, before the teleport.
- * Cancelling it keeps the player where they are and the map tells them the teleport failed, so a
- * listener can charge for teleports, add a cooldown or block them in combat.
+ * Fired when a player teleports by clicking the web map, before the teleport. Cancelling it keeps
+ * the player where they are and the map tells them the teleport failed, so a listener can charge
+ * for teleports, add a cooldown or block them in combat.
  *
  * <p>The teleport that follows also fires Bukkit's {@link
  * org.bukkit.event.player.PlayerTeleportEvent} with the cause {@code PLUGIN}.

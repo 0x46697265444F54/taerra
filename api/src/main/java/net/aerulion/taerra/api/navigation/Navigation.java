@@ -11,8 +11,8 @@ import org.jetbrains.annotations.NotNull;
  * {@link net.aerulion.taerra.api.TaerraApi#navigation()}.
  *
  * <p>A player has one target at a time, kept across restarts until it is cleared or replaced, by
- * your plugin or by the player picking another one. The map and the mod show the change at once.
- * All methods are thread safe.
+ * your plugin or by the player picking another one. The web map shows the change at once. All
+ * methods are thread safe.
  */
 @ApiStatus.NonExtendable
 public interface Navigation {

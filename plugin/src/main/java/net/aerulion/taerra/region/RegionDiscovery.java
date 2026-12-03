@@ -9,7 +9,6 @@ import net.aerulion.taerra.chat.Messages;
 import net.aerulion.taerra.config.TaerraConfig;
 import net.aerulion.taerra.model.WorldKeys;
 import net.aerulion.taerra.util.Events;
-import net.aerulion.taerra.web.auth.ModHandshake;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -27,7 +26,6 @@ public final class RegionDiscovery {
   private final @NotNull TaerraConfig config;
   private final @NotNull MapRegions regions;
   private final @NotNull RegionDiscoveries discoveries;
-  private final @NotNull ModHandshake mods;
   private final @NotNull BiConsumer<UUID, String> discovered;
 
   public RegionDiscovery(
@@ -35,14 +33,12 @@ public final class RegionDiscovery {
       final @NotNull TaerraConfig config,
       final @NotNull MapRegions regions,
       final @NotNull RegionDiscoveries discoveries,
-      final @NotNull ModHandshake mods,
       final @NotNull BiConsumer<UUID, String> discovered) {
     super();
     this.plugin = plugin;
     this.config = config;
     this.regions = regions;
     this.discoveries = discoveries;
-    this.mods = mods;
     this.discovered = discovered;
   }
 
@@ -92,9 +88,7 @@ public final class RegionDiscovery {
               if (player != null && !region.name().isEmpty()) {
                 player.playSound(
                     player, Sound.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.UI, 1.0f, 1.0f);
-                if (!this.mods.discovered(player, region.name())) {
-                  player.sendMessage(Messages.discovered(region.name()));
-                }
+                player.sendMessage(Messages.discovered(region.name()));
               }
               this.discovered.accept(uuid, region.name());
               if (player != null) {
