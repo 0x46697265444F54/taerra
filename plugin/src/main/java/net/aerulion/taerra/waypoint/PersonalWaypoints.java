@@ -140,7 +140,7 @@ public final class PersonalWaypoints implements Listener {
                     at.getBlockZ() + .5),
                 name)
             .withIcon(MarkerIcons.builtIn("skull"))
-            .withColor(Color.BLACK);
+            .withColor(Color.fromRGB(0x1D1D21));
     final @NotNull UUID uuid = player.getUniqueId();
     final @NotNull List<String> previous = Messages.plainInEveryLocale(DEATH);
     Bukkit.getScheduler().runTaskAsynchronously(this.plugin, () -> replace(uuid, marker, previous));
