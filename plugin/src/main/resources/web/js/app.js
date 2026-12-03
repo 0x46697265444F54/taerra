@@ -889,7 +889,7 @@ wsManager.on('tile_updated', (message) => {
         return;
     }
     if (message.bulk) {
-        mapManager.refreshAllTiles();
+        mapManager.refreshAllTiles(true);
     } else {
         mapManager.refreshTiles(message.tiles);
     }
@@ -945,7 +945,7 @@ wsManager.on('connect', () => {
     if (connectedBefore) {
         void refreshServerName();
         void refreshWorlds();
-        mapManager.refreshAllTiles();
+        mapManager.refreshAllTiles(true);
         if (currentWorld) {
             void markerManager.load(currentWorld.name);
             void regionManager.load(currentWorld.name);

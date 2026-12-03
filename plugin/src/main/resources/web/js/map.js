@@ -129,6 +129,9 @@ class MapManager {
     static ROTATIONS = 4;
     static ISO_REFERENCE_Y = 64;
     static PICK_CACHE_LIMIT = 48;
+    static BULK_REFRESH_SPREAD_MILLIS = 3000;
+    // Tiles kept after leaving the view, about 64 MB decoded at most.
+    static TILE_STASH_LIMIT = 256;
 
     constructor() {
         this.map = null;
@@ -153,7 +156,8 @@ class MapManager {
         this.placing = false;
         this.pickCache = new Map();
         this.pickPending = new Map();
-        this.tileRefreshVersion = Date.now();
+        this.tileStash = new Map();
+        this.stashedTiles = new WeakSet();
         this.revealed = new Set();
         this.layered = false;
     }
@@ -461,12 +465,11 @@ class MapManager {
         return this.rotation;
     }
 
-    tileUrl(zoom, x, y, version) {
+    tileUrl(zoom, x, y) {
         const world = encodeURIComponent(this.currentWorld);
-        const path = this.isIsometric()
+        return this.isIsometric()
             ? `api/iso/${world}/${this.rotation}/${zoom}/${x}/${y}.png`
             : `api/tiles/${world}/${zoom}/${x}/${y}.png`;
-        return version === undefined ? path : `${path}?v=${version}`;
     }
 
     rebuildTileLayer() {
@@ -477,13 +480,17 @@ class MapManager {
         if (this.tileLayer) {
             this.map.removeLayer(this.tileLayer);
         }
+        // Updates for a world out of view are not received, so kept tiles are checked again on reuse.
+        this.markStashStale();
 
         const options = {
             tileSize: MapManager.LEAFLET_TILE_SIZE,
             minZoom: this.activeMinZoom(),
             maxZoom: this.activeMaxZoom(),
             maxNativeZoom: this.isIsometric() ? undefined : this.maxZoom,
-            noWrap: true
+            noWrap: true,
+            // Skip the zoom levels passed through mid-animation: only the one zoomed to is fetched.
+            updateWhenZooming: false
         };
         const border = this.tileBorder;
         const iso = this.isIsometric();
@@ -508,10 +515,48 @@ class MapManager {
             );
             return L.PolyUtil.clipPolygon(outline, bounds).length >= 3;
         };
+        const manager = this;
+        const scope = this.tileScope();
+        const stashing = (Base) => ({
+            _isValidTile,
+            createTile(coords, done) {
+                const stashed = manager.takeStashedTile(scope, coords);
+                if (!stashed) {
+                    return Base.prototype.createTile.call(this, coords, done);
+                }
+                stashed.el.reused = true;
+                L.Util.requestAnimFrame(() => {
+                    done(null, stashed.el);
+                    if (stashed.stale) {
+                        manager.refreshTile({el: stashed.el, coords});
+                    }
+                });
+                return stashed.el;
+            },
+            _tileReady(coords, err, el) {
+                const tile = this._tiles[this._tileCoordsToKey(coords)];
+                // A refreshed image reloads a tile already on screen.
+                const shown = tile?.active === true;
+                Base.prototype._tileReady.call(this, coords, err, el);
+                if (tile && (shown || tile.el.reused)) {
+                    delete tile.el.reused;
+                    // The tile faded in when it first loaded, so it shows at once instead of again.
+                    tile.loaded = 1;
+                    L.DomUtil.setOpacity(tile.el, 1);
+                }
+            },
+            _removeTile(key) {
+                const tile = this._tiles[key];
+                if (!tile?.loaded) {
+                    return Base.prototype._removeTile.call(this, key);
+                }
+                manager.stashTile(scope, tile);
+                // The grid's removal keeps the image, where the tile layer's would blank it.
+                return L.GridLayer.prototype._removeTile.call(this, key);
+            }
+        });
         if (this.layered) {
-            const manager = this;
             const Layered = L.GridLayer.extend({
-                _isValidTile,
                 createTile(coords, done) {
                     const tile = document.createElement('canvas');
                     void manager
@@ -521,19 +566,28 @@ class MapManager {
                     return tile;
                 }
             });
-            this.tileLayer = new Layered(options);
-            this.tileLayer.on('tileunload', (event) => event.tile.loading?.abort());
+            this.tileLayer = new (Layered.extend(stashing(Layered)))(options);
+            this.tileLayer.on('tileunload', ({tile}) => {
+                if (!manager.stashedTiles.has(tile)) {
+                    tile.loading?.abort();
+                }
+            });
         } else {
             const template = this.isIsometric()
                 ? 'api/iso/{world}/{rotation}/{z}/{x}/{y}.png'
                 : 'api/tiles/{world}/{z}/{x}/{y}.png';
-            const TileLayer = L.TileLayer.extend({_isValidTile});
+            const TileLayer = L.TileLayer.extend(stashing(L.TileLayer));
             this.tileLayer = new TileLayer(template, {
                 ...options,
                 world: encodeURIComponent(this.currentWorld),
                 rotation: this.rotation,
                 errorTileUrl:
                     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+            });
+            this.tileLayer.on('tileunload', ({tile}) => {
+                if (!manager.stashedTiles.has(tile)) {
+                    MapManager.releaseTileBlob(tile);
+                }
             });
         }
 
@@ -653,17 +707,28 @@ class MapManager {
             .sort((a, b) => (a[0] === b[0] ? 0 : a[0] === 'b' ? -1 : 1));
     }
 
-    static async fetchImage(url, signal) {
-        const response = await fetch(url, {signal});
+    static async fetchImage(url, signal, cache = 'default') {
+        const response = await fetch(url, {signal, cache});
         return response.ok ? {response, image: await createImageBitmap(await response.blob())} : null;
     }
 
-    async composeTile(tile, zoom, x, y, version) {
+    async composeTile(tile, zoom, x, y, revalidate = false) {
         tile.loading?.abort();
         const loading = new AbortController();
         tile.loading = loading;
-        const url = this.tileUrl(zoom, x, y, version);
-        const base = await MapManager.fetchImage(url, loading.signal);
+        try {
+            await this.drawTile(tile, loading, zoom, x, y, revalidate);
+        } finally {
+            if (tile.loading === loading) {
+                tile.loading = null;
+            }
+        }
+    }
+
+    async drawTile(tile, loading, zoom, x, y, revalidate) {
+        const url = this.tileUrl(zoom, x, y);
+        const cache = revalidate ? 'no-cache' : 'default';
+        const base = await MapManager.fetchImage(url, loading.signal, cache);
         if (!base) {
             if (!loading.signal.aborted) {
                 tile.getContext('2d').clearRect(0, 0, tile.width, tile.height);
@@ -673,10 +738,7 @@ class MapManager {
         const ids = this.wantedLayers(base.response.headers.get('X-Taerra-Layers'));
         const pieces = await Promise.all(
             ids.map((id) =>
-                MapManager.fetchImage(
-                    `${url}${version === undefined ? '?' : '&'}layer=${encodeURIComponent(id)}`,
-                    loading.signal
-                ).catch(() => null)
+                MapManager.fetchImage(`${url}?layer=${encodeURIComponent(id)}`, loading.signal, cache).catch(() => null)
             )
         );
         if (loading.signal.aborted) {
@@ -722,29 +784,43 @@ class MapManager {
         }
     }
 
-    swapTileImage(element, url) {
+    // Revalidates against the tile's ETag, so an unchanged tile costs a 304 instead of a download.
+    async reloadTileImage(element, url) {
+        const response = await fetch(url, {cache: 'no-cache'});
+        if (!response.ok) {
+            return;
+        }
+        const blob = URL.createObjectURL(await response.blob());
         const next = new Image();
-        const swap = () => {
-            element.src = url;
-        };
+        next.src = blob;
+        try {
+            await next.decode();
+        } catch {
+            URL.revokeObjectURL(blob);
+            return;
+        }
+        if (!element.isConnected && !this.stashedTiles.has(element)) {
+            URL.revokeObjectURL(blob);
+            return;
+        }
+        MapManager.releaseTileBlob(element);
+        element.dataset.blob = blob;
+        element.src = blob;
+    }
 
-        next.src = url;
-
-        if (typeof next.decode === 'function') {
-            next.decode()
-                .then(swap)
-                .catch(() => {});
-        } else {
-            next.onload = swap;
+    static releaseTileBlob(element) {
+        if (element.dataset?.blob) {
+            URL.revokeObjectURL(element.dataset.blob);
+            delete element.dataset.blob;
         }
     }
 
-    refreshTile(tile, version) {
+    refreshTile(tile) {
         const {x, y, z} = tile.coords;
         if (this.layered) {
-            void this.composeTile(tile.el, z, x, y, version).catch(() => {});
+            void this.composeTile(tile.el, z, x, y, true).catch(() => {});
         } else {
-            this.swapTileImage(tile.el, this.tileUrl(z, x, y, version));
+            void this.reloadTileImage(tile.el, this.tileUrl(z, x, y)).catch(() => {});
         }
     }
 
@@ -753,8 +829,6 @@ class MapManager {
             return;
         }
 
-        // A distinct URL keeps live refreshes separate from in-flight requests.
-        const version = ++this.tileRefreshVersion;
         const loaded = this.tileLayer._tiles;
         const activeView = this.isIsometric() ? 'isometric' : 'top_down';
 
@@ -776,28 +850,87 @@ class MapManager {
 
             const tile = loaded[`${x}:${z}:${zoom}`];
             if (!tile || !tile.el || !tile.coords) {
+                const stashed = this.tileStash.get(MapManager.stashKey(this.tileScope(), {x, y: z, z: zoom}));
+                if (stashed) {
+                    stashed.stale = true;
+                }
                 continue;
             }
 
-            this.refreshTile(tile, version);
+            this.refreshTile(tile);
         }
     }
 
-    refreshAllTiles() {
+    // Staggering spreads the refresh, so clients told at once do not all hit the server at once.
+    refreshAllTiles(staggered = false) {
         if (!this.tileLayer) {
             return;
         }
 
         this.pickCache.clear();
-        const version = ++this.tileRefreshVersion;
+        this.markStashStale();
+        const tiles = this.tileLayer._tiles;
 
-        for (const key of Object.keys(this.tileLayer._tiles)) {
-            const tile = this.tileLayer._tiles[key];
+        for (const key of Object.keys(tiles)) {
+            const tile = tiles[key];
             if (!tile || !tile.el || !tile.coords) {
                 continue;
             }
 
-            this.refreshTile(tile, version);
+            if (staggered) {
+                const delay = Math.random() * MapManager.BULK_REFRESH_SPREAD_MILLIS;
+                setTimeout(() => this.tileLayer?._tiles[key] === tile && this.refreshTile(tile), delay);
+            } else {
+                this.refreshTile(tile);
+            }
+        }
+    }
+
+    tileScope() {
+        const view = this.isIsometric() ? `iso${this.rotation}` : 'top';
+        return `${this.currentWorld}|${view}|${this.layered ? 'layered' : 'image'}`;
+    }
+
+    static stashKey(scope, {x, y, z}) {
+        return `${scope}|${z}/${x}/${y}`;
+    }
+
+    // Keeps a tile that left the view, so coming back shows it without a fetch.
+    stashTile(scope, tile) {
+        const key = MapManager.stashKey(scope, tile.coords);
+        this.tileStash.delete(key);
+        // A refresh still running may not finish, so the tile is checked again on reuse.
+        this.tileStash.set(key, {el: tile.el, stale: MapManager.composing(tile.el) !== null});
+        this.stashedTiles.add(tile.el);
+        for (const [oldest, entry] of this.tileStash) {
+            if (this.tileStash.size <= MapManager.TILE_STASH_LIMIT) {
+                break;
+            }
+            this.tileStash.delete(oldest);
+            this.stashedTiles.delete(entry.el);
+            MapManager.composing(entry.el)?.abort();
+            MapManager.releaseTileBlob(entry.el);
+        }
+    }
+
+    // The compose in flight on a layered tile; an image's own loading attribute is not one.
+    static composing(element) {
+        return element.loading instanceof AbortController ? element.loading : null;
+    }
+
+    takeStashedTile(scope, coords) {
+        const key = MapManager.stashKey(scope, coords);
+        const entry = this.tileStash.get(key);
+        if (entry) {
+            this.tileStash.delete(key);
+            this.stashedTiles.delete(entry.el);
+        }
+        return entry;
+    }
+
+    markStashStale() {
+        for (const entry of this.tileStash.values()) {
+            entry.stale = true;
         }
     }
 

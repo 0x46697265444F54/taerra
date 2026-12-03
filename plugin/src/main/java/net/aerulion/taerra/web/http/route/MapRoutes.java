@@ -47,6 +47,10 @@ public final class MapRoutes implements Routes {
 
   public static final @NotNull String LAYERS_HEADER = "X-Taerra-Layers";
 
+  // Browsers reuse a tile for this long without asking; live changes refresh it sooner over the
+  // socket, revalidating against its ETag.
+  private static final @NotNull String TILE_CACHE_CONTROL = "private, max-age=60";
+
   private final @NotNull Plugin plugin;
   private final @NotNull Requests requests;
   private final @NotNull TaerraConfig taerraConfig;
@@ -108,7 +112,7 @@ public final class MapRoutes implements Routes {
   private void respondWithLayer(final @NotNull Context ctx, final @NotNull TileCoordinate coord) {
     final @Nullable FogView layer = layer(ctx);
     if (layer == null) {
-      ctx.header("Cache-Control", "no-store").status(404).result("Tile not found");
+      ctx.header("Cache-Control", TILE_CACHE_CONTROL).status(404).result("Tile not found");
       return;
     }
     if (!layer.base()) {
@@ -166,8 +170,7 @@ public final class MapRoutes implements Routes {
       final @NotNull Optional<EncodedTile> tile,
       final @NotNull String layers) {
     if (tile.isEmpty()) {
-
-      ctx.header("Cache-Control", "no-store").status(404).result("Tile not found");
+      ctx.header("Cache-Control", TILE_CACHE_CONTROL).status(404).result("Tile not found");
       return;
     }
 
@@ -180,7 +183,7 @@ public final class MapRoutes implements Routes {
                 + Integer.toHexString(layers.hashCode())
                 + '"';
 
-    ctx.header("Cache-Control", "private, no-cache").header("ETag", eTag);
+    ctx.header("Cache-Control", TILE_CACHE_CONTROL).header("ETag", eTag);
 
     if (eTag.equals(ctx.header("If-None-Match"))) {
       ctx.status(304);
