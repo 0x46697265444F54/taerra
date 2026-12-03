@@ -620,8 +620,13 @@ class MapManager {
                 const size = MapManager.LEAFLET_TILE_SIZE;
                 const left = coords.x * size;
                 const top = coords.y * size;
-                const points = outline.map((point) => L.point(point.x * scale - left, point.y * scale - top));
-                const clipped = L.PolyUtil.clipPolygon(points, L.bounds([0, 0], [size, size]));
+                // Tiles past the native zoom are drawn bigger than the grid.
+                const shown = this.tileLayer.getTileSize().x;
+                const factor = shown / size;
+                const points = outline.map((point) =>
+                    L.point((point.x * scale - left) * factor, (point.y * scale - top) * factor)
+                );
+                const clipped = L.PolyUtil.clipPolygon(points, L.bounds([0, 0], [shown, shown]));
                 tile.style.clipPath =
                     clipped.length >= 3
                         ? `polygon(${clipped.map(({x, y}) => `${x}px ${y}px`).join(', ')})`
