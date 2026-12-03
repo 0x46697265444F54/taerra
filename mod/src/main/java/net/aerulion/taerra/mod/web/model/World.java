@@ -15,7 +15,8 @@ public record World(
     Depth depth,
     @Nullable Bounds bounds,
     Spawn spawn,
-    @Nullable List<String> views) {
+    @Nullable List<String> views,
+    @Nullable TileBorder tileBorder) {
 
   public boolean shows(final boolean isometric) {
     return this.views == null || this.views.contains(isometric ? "isometric" : "top_down");
@@ -50,6 +51,8 @@ public record World(
   public record Depth(@SerializedName("top_down") int topDown, int[] isometric) {}
 
   public record Bounds(int minX, int minZ, int maxX, int maxZ) {}
+
+  public record TileBorder(double[][] outline, int minY, int maxY) {}
 
   public record Spawn(int x, int y, int z) {}
 }

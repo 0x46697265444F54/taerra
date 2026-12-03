@@ -8,7 +8,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
+import net.aerulion.taerra.api.marker.AreaMarker;
 import net.aerulion.taerra.config.TaerraConfig;
+import net.aerulion.taerra.integration.WorldBorders;
 import net.aerulion.taerra.model.MapRotation;
 import net.aerulion.taerra.model.MapView;
 import net.aerulion.taerra.model.TileCoordinate;
@@ -80,6 +82,10 @@ public final class WorldList {
   }
 
   private @NotNull List<Map<String, Object>> worlds() {
+    final Map<World, AreaMarker> borders =
+        this.plugin.getConfig().getBoolean("markers.worldborder.limit-tiles")
+            ? WorldBorders.borders(this.taerraConfig)
+            : Map.of();
     return Bukkit.getWorlds().stream()
         .filter(world -> this.taerraConfig.worldEnabled(WorldKeys.id(world)))
         .sorted(
@@ -99,6 +105,18 @@ public final class WorldList {
           worldData.put("environment", world.getEnvironment().name());
           worldData.put("private", this.taerraConfig.worldPrivate(WorldKeys.id(world)));
           worldData.put("layered", this.regions.anyFogged(WorldKeys.id(world)));
+          final AreaMarker border = borders.get(world);
+          if (border != null) {
+            worldData.put(
+                "tileBorder",
+                Map.of(
+                    "outline",
+                        border.outline().stream()
+                            .map(point -> List.of(point.getX(), point.getZ()))
+                            .toList(),
+                    "minY", world.getMinHeight(),
+                    "maxY", world.getMaxHeight()));
+          }
           worldData.put(
               "views",
               this.taerraConfig.views(WorldKeys.id(world)).views().stream()

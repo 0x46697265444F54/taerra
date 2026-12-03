@@ -52,7 +52,7 @@ public final class WorldBorders {
             plugin, () -> layer.setAll(borders(config).values()), 20L, SYNC_INTERVAL_TICKS);
   }
 
-  private static @NotNull Map<World, AreaMarker> borders(final @NotNull TaerraConfig config) {
+  public static @NotNull Map<World, AreaMarker> borders(final @NotNull TaerraConfig config) {
     final @NotNull Map<World, AreaMarker> borders = new HashMap<>();
     for (final @NotNull World world : Bukkit.getWorlds()) {
       if (!config.worldEnabled(WorldKeys.id(world))) {

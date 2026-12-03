@@ -240,6 +240,7 @@ async function refreshWorlds() {
     mapManager.setDepth(currentWorld?.depth);
     mapManager.setBounds(currentWorld?.bounds);
     if (currentWorld) {
+        mapManager.setTileBorder(currentWorld.tileBorder);
         setViewMode(mapManager.isIsometric() ? 'iso' : 'top');
         syncViewControls();
     }

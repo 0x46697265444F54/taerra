@@ -1,6 +1,4 @@
 # TAERRA Configuration
-# Every setting can be changed in game with /taerra config <setting> <value>, or on the settings page
-# of the web map and the mod by players with taerra.config, except languages, zoom limits and the chat prefix.
 # Settings changed in game apply right away.
 
 # In-game message and command header prefix in MiniMessage, including any separator and spacing.
@@ -184,6 +182,9 @@ markers:
     enabled: true
     # Whether the layer is on for viewers who have not toggled it themselves
     shown-by-default: true
+    # Have map clients skip requesting and drawing tiles fully outside the world border.
+    # This applies even when the marker layer is disabled. Restart after editing.
+    limit-tiles: false
   loaded-chunks:
     # Show loaded chunks as a layer, outlined by load level: magenta entity ticking, orange ticking,
     # cyan loaded. It shows where players are, so it is in private-layers: only viewers with

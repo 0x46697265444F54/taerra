@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import java.awt.geom.Path2D;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -70,6 +71,7 @@ public final class MapViewImpl implements MapView {
   private final List<double[]> labels = new ArrayList<>();
   private final MarkerOverlay overlay = new MarkerOverlay();
   private @Nullable String world;
+  private @Nullable ProjectedTileBorder tileBorder;
   private boolean isometric;
   private int rotation;
   private double spin;
@@ -386,7 +388,7 @@ public final class MapViewImpl implements MapView {
     if (this.minimap) {
       graphics.fill(x0, y0, x1, y1, world.voidColor());
     }
-    drawTiles(graphics, map, world, minZoom, view);
+    drawTiles(graphics, map, world, projection, minZoom, view);
     final List<Layer> layers =
         without(map.markers(world.name()), this.drawing == null ? null : this.drawing.hidden());
     if (layers != this.shapedLayers || !projection.equals(this.shaped)) {
@@ -649,8 +651,17 @@ public final class MapViewImpl implements MapView {
       final @NotNull GuiGraphicsExtractor graphics,
       final @NotNull WebMap map,
       final @NotNull World world,
+      final @NotNull Projection projection,
       final int minZoom,
       final double @NotNull [] view) {
+    final World.TileBorder border = world.tileBorder();
+    if (border == null) {
+      this.tileBorder = null;
+    } else if (this.tileBorder == null
+        || this.tileBorder.border() != border
+        || !this.tileBorder.projection().equals(projection)) {
+      this.tileBorder = new ProjectedTileBorder(border, projection);
+    }
     final int level = Math.clamp(Math.round(this.zoom), minZoom, this.maxZoom);
     final boolean settled = level == Math.clamp(Math.round(this.targetZoom), minZoom, this.maxZoom);
     final int size = (int) Projection.tileUnits(level);
@@ -673,6 +684,10 @@ public final class MapViewImpl implements MapView {
     final @NotNull List<TileKey> missing = new ArrayList<>();
     for (int x = firstX; x <= lastX; x++) {
       for (int y = firstY; y <= lastY; y++) {
+        if (this.tileBorder != null
+            && !this.tileBorder.intersects((double) x * size, (double) y * size, size)) {
+          continue;
+        }
         final @NotNull TileKey key =
             new TileKey(
                 world.name(), this.isometric, this.isometric ? this.rotation : 0, level, x, y);
@@ -712,6 +727,13 @@ public final class MapViewImpl implements MapView {
         }
         final int half = size / 2;
         for (int child = 0; child < 4 && !covered && half > 0 && level < this.maxZoom; child++) {
+          if (this.tileBorder != null
+              && !this.tileBorder.intersects(
+                  (double) x * size + (child & 1) * half,
+                  (double) y * size + (child >> 1) * half,
+                  half)) {
+            continue;
+          }
           final @Nullable GpuTextureView fallback =
               map.tiles().peek(key.child(child & 1, child >> 1));
           if (fallback != null) {
@@ -741,6 +763,36 @@ public final class MapViewImpl implements MapView {
       if (!map.tiles().request(key)) {
         break;
       }
+    }
+  }
+
+  private record ProjectedTileBorder(
+      World.TileBorder border, Projection projection, Path2D outline) {
+
+    private ProjectedTileBorder(final World.TileBorder border, final Projection projection) {
+      this(border, projection, new Path2D.Double());
+      for (final double[] corner : border.outline()) {
+        final double[] point = projection.toMap(corner[0], 1, corner[1]);
+        if (this.outline.getCurrentPoint() == null) {
+          this.outline.moveTo(point[0], point[1]);
+        } else {
+          this.outline.lineTo(point[0], point[1]);
+        }
+      }
+      this.outline.closePath();
+    }
+
+    private boolean intersects(final double x, final double y, final double size) {
+      final double half =
+          this.projection.isometric()
+              ? this.projection.blockWidth() * this.projection.unitsPerBlock() / 2
+              : 0;
+      final double margin = 2 * half;
+      return this.outline.intersects(
+          x - margin,
+          y + this.border.minY() * half - margin,
+          size + 2 * margin,
+          size + (this.border.maxY() - this.border.minY()) * half + 2 * margin);
     }
   }
 

@@ -147,6 +147,7 @@ class MapManager {
         this.rotation = 0;
         this.depth = {top_down: MapManager.DEFAULT_TOP_NATIVE_ZOOM, isometric: []};
         this.bounds = null;
+        this.tileBorder = null;
         this.placing = false;
         this.pickCache = new Map();
         this.pickPending = new Map();
@@ -476,9 +477,33 @@ class MapManager {
             maxNativeZoom: this.isIsometric() ? undefined : this.maxZoom,
             noWrap: true
         };
+        const border = this.tileBorder;
+        const iso = this.isIsometric();
+        const half = iso ? (this.isometric.blockWidth / 2) * this.isoMapUnitsPerPixel() : 0;
+        const outline = border?.outline.map(([x, z]) => {
+            const point = this.blockToLatLng(x, z, 0);
+            return L.point(point.lng, -point.lat);
+        });
+        const _isValidTile = function (coords) {
+            if (!L.GridLayer.prototype._isValidTile.call(this, coords)) {
+                return false;
+            }
+            if (!outline) {
+                return true;
+            }
+            const size = MapManager.LEAFLET_TILE_SIZE / Math.pow(2, coords.z);
+            // Allow isometric block faces to extend beyond the projected ground outline.
+            const margin = 2 * half - 1e-7;
+            const bounds = L.bounds(
+                [coords.x * size - margin, coords.y * size + border.minY * half - margin],
+                [(coords.x + 1) * size + margin, (coords.y + 1) * size + border.maxY * half + margin]
+            );
+            return L.PolyUtil.clipPolygon(outline, bounds).length >= 3;
+        };
         if (this.layered) {
             const manager = this;
             const Layered = L.GridLayer.extend({
+                _isValidTile,
                 createTile(coords, done) {
                     const tile = document.createElement('canvas');
                     void manager
@@ -494,7 +519,8 @@ class MapManager {
             const template = this.isIsometric()
                 ? 'api/iso/{world}/{rotation}/{z}/{x}/{y}.png'
                 : 'api/tiles/{world}/{z}/{x}/{y}.png';
-            this.tileLayer = L.tileLayer(template, {
+            const TileLayer = L.TileLayer.extend({_isValidTile});
+            this.tileLayer = new TileLayer(template, {
                 ...options,
                 world: encodeURIComponent(this.currentWorld),
                 rotation: this.rotation,
@@ -503,6 +529,20 @@ class MapManager {
             });
         }
 
+        if (outline && !iso) {
+            this.tileLayer.on('tileloadstart', ({tile, coords}) => {
+                const scale = Math.pow(2, coords.z);
+                const size = MapManager.LEAFLET_TILE_SIZE;
+                const left = coords.x * size;
+                const top = coords.y * size;
+                const points = outline.map((point) => L.point(point.x * scale - left, point.y * scale - top));
+                const clipped = L.PolyUtil.clipPolygon(points, L.bounds([0, 0], [size, size]));
+                tile.style.clipPath =
+                    clipped.length >= 3
+                        ? `polygon(${clipped.map(({x, y}) => `${x}px ${y}px`).join(', ')})`
+                        : 'inset(100%)';
+            });
+        }
         this.tileLayer.addTo(this.map);
         this.map.setMinZoom(this.activeMinZoom());
         this.map.setMaxZoom(this.activeMaxZoom());
@@ -560,12 +600,20 @@ class MapManager {
         this.map.getContainer().dataset.environment = world.environment ?? '';
         this.depth = world.depth ?? this.depth;
         this.bounds = world.bounds ?? null;
+        this.tileBorder = world.tileBorder ?? null;
         this.layered = world.layered === true;
 
         this.rebuildTileLayer();
 
         if (world.spawn && world.spawn.x !== undefined && world.spawn.z !== undefined) {
             this.centerOnBlock(world.spawn.x, world.spawn.z, Math.max(this.map.getZoom(), 2));
+        }
+    }
+
+    setTileBorder(border = null) {
+        if (JSON.stringify(this.tileBorder) !== JSON.stringify(border)) {
+            this.tileBorder = border;
+            this.rebuildTileLayer();
         }
     }
 
