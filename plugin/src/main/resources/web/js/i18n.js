@@ -14,7 +14,7 @@ async function availableLanguages() {
                 /^(?:[a-z]{2,3}|[a-z]{5,8})$/.test(code) &&
                 !Object.hasOwn(languages, code)
             ) {
-                languages[code] = code === 'de' ? 'Deutsch' : names.of(code);
+                languages[code] = names.of(code);
             }
         }
         if (Object.keys(languages).length) {

@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 public final class WebLanguages {
 
-  private static final @NotNull List<String> BUNDLED = List.of("en", "de");
+  private static final @NotNull List<String> BUNDLED = List.of("en");
   private static final @NotNull String DIRECTORY = "web/lang";
   private static final @NotNull String INDEX = "index.json";
   private static final @NotNull Pattern LOCALE_FILE =
