@@ -55,7 +55,7 @@ spotless {
     }
     json {
         target("plugin/src/main/resources/web/**/*.json")
-        jackson().version(libs.versions.jackson.get()).feature("INDENT_OUTPUT", true)
+        jackson().version(libs.versions.jackson.format.get()).feature("INDENT_OUTPUT", true)
         endWithNewline()
     }
 }

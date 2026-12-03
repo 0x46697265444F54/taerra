@@ -6,6 +6,8 @@ annotations = "26.1.0"
 caffeine = "3.3.1"
 javalin = "7.2.4"
 jackson = "2.23.0"
+# Spotless JSON formatting breaks on Jackson 2.23 (NoClassDefFoundError: ErrorReportConfiguration).
+jackson-format = "2.22.0"
 prettier = "3.9.10"
 sadu = "2.4.2"
 mariadb = "3.5.11"
