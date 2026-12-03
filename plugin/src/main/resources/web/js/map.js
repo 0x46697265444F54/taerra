@@ -2,6 +2,13 @@ import {t} from './i18n.js';
 
 const coordinateNumbers = new Intl.NumberFormat('en-US');
 
+function biomeName(key) {
+    const [namespace, path] = key.includes(':') ? key.split(':', 2) : ['minecraft', key];
+    const id = `biome.${namespace}.${path}`;
+    const name = t(id);
+    return name !== id ? name : path.replace(/[_/]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 export const pixelPath = (list) => list.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join('');
 
 const NEEDLE_SVG = `<svg class="compass__needle" viewBox="0 0 7 15" width="14" height="30" aria-hidden="true">
@@ -195,7 +202,7 @@ class MapManager {
             raw[1] !== 0x4d ||
             raw[2] !== 0x50 ||
             raw[3] !== 0x4b ||
-            raw[4] !== 3
+            (raw[4] !== 3 && raw[4] !== 4)
         ) {
             return null;
         }
@@ -209,8 +216,24 @@ class MapManager {
         const maskBytes = Math.ceil(cells / 8);
         const stream = new Blob([raw.subarray(18)]).stream().pipeThrough(new DecompressionStream('deflate'));
         const body = new Uint8Array(await new Response(stream).arrayBuffer());
-        if (body.length < maskBytes + cells * width * 2) {
+        const planeBytes = maskBytes + cells * width * 2;
+        if (body.length < planeBytes) {
             return null;
+        }
+        const biomes = new Array(cells).fill(null);
+        if (raw[4] === 4) {
+            const palette = [];
+            const decoder = new TextDecoder();
+            let offset = planeBytes + cells;
+            const count = body[offset++] ?? 0;
+            for (let entry = 0; entry < count && offset < body.length; entry++) {
+                const length = body[offset++];
+                palette.push(decoder.decode(body.subarray(offset, offset + length)));
+                offset += length;
+            }
+            for (let cell = 0; cell < cells; cell++) {
+                biomes[cell] = palette[body[planeBytes + cell]] ?? null;
+            }
         }
         const read = (offset) => (width === 1 ? body[offset] : (body[offset] << 8) | body[offset + 1]);
         const wrap = width === 1 ? 0xff : 0xffff;
@@ -230,7 +253,7 @@ class MapManager {
             depths[cell] += originDepth + depthPerHeight * heights[cell];
             empty[cell] = body[cell >> 3] & (0x80 >>> (cell & 7));
         }
-        return {size, scale, stored, depths, heights, empty};
+        return {size, scale, stored, depths, heights, biomes, empty};
     }
 
     static pickCell(buffer, localX, localY) {
@@ -238,7 +261,7 @@ class MapManager {
         if (buffer.empty[index]) {
             return null;
         }
-        return {depth: buffer.depths[index], height: buffer.heights[index]};
+        return {depth: buffer.depths[index], height: buffer.heights[index], biome: buffer.biomes[index]};
     }
 
     screenBearing(yaw) {
@@ -971,8 +994,10 @@ class MapManager {
         return {
             key: `top:${this.currentWorld}:${tileX}:${tileZ}`,
             url: `api/tiles/${encodeURIComponent(this.currentWorld)}/${tileX}/${tileZ}.pick`,
-            height: (buffer) =>
-                buffer ? MapManager.pickCell(buffer, x - tileX * size, z - tileZ * size)?.height : undefined
+            cell: (buffer) => (buffer ? MapManager.pickCell(buffer, x - tileX * size, z - tileZ * size) : null),
+            height(buffer) {
+                return this.cell(buffer)?.height;
+            }
         };
     }
 
@@ -1030,6 +1055,7 @@ class MapManager {
                         base.empty[cell] = 0;
                         base.depths[cell] = body.depths[cell];
                         base.heights[cell] = body.heights[cell];
+                        base.biomes[cell] = body.biomes[cell];
                     }
                 }
             }
@@ -1058,7 +1084,7 @@ class MapManager {
         const higher = Math.floor((screenX + half) / half);
         const difference = ((higher ^ depth) & 1) === 0 ? higher : higher - 1;
         const [x, z] = MapManager.unrotateCell(this.rotation, (depth + difference) / 2, (depth - difference) / 2);
-        return {x, y: cell.height, z};
+        return {x, y: cell.height, z, biome: cell.biome};
     }
 
     blockToLatLng(x, z, y) {
@@ -1132,7 +1158,12 @@ class MapManager {
         const scale = 1 / this.mapUnitsPerBlock;
         const x = Math.floor(latLng.lng * scale);
         const z = Math.floor(-latLng.lat * scale);
-        return {x, y: this.currentWorld ? this.surfaceHeightAt(x, z) : undefined, z};
+        if (!this.currentWorld) {
+            return {x, z};
+        }
+        const pick = this.topPick(x, z);
+        const cell = pick.cell(this.cachedPick(pick.key, pick.url));
+        return {x, y: cell?.height, z, biome: cell?.biome};
     }
 
     mark(x, z, y) {
@@ -1158,6 +1189,11 @@ class MapManager {
         document.getElementById('coord-z').textContent = coordinateNumbers.format(block.z);
         const exact = Number.isFinite(block.y);
         document.getElementById('coord-y').textContent = exact ? coordinateNumbers.format(block.y) : '—';
+        const biome = document.getElementById('coord-biome');
+        biome.hidden = !block.biome;
+        if (block.biome) {
+            biome.textContent = biomeName(block.biome);
+        }
     }
 
     forgetPointer() {

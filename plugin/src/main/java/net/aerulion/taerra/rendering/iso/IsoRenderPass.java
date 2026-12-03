@@ -35,6 +35,8 @@ final class IsoRenderPass {
   private final int @NotNull [] waterColor;
   private final int @Nullable [] pickDepth;
   private final int @Nullable [] pickHeight;
+  private final @Nullable String @Nullable [] pickBiome;
+  private @Nullable String biome;
   private final int @NotNull [] skyRaysX;
   private final int @NotNull [] skyRaysZ;
   private final int sunStepX;
@@ -83,6 +85,7 @@ final class IsoRenderPass {
     this.cloud = new int[size * size];
     this.pickDepth = withPick ? new int[size * size] : null;
     this.pickHeight = withPick ? new int[size * size] : null;
+    this.pickBiome = withPick ? new String[size * size] : null;
     if (this.pickDepth != null) {
       Arrays.fill(this.pickDepth, PickBuffer.UNPAINTED);
     }
@@ -189,6 +192,10 @@ final class IsoRenderPass {
     this.paintedFrom[x] = row;
   }
 
+  void biome(final @Nullable String biome) {
+    this.biome = biome;
+  }
+
   void mist(final int mist) {
     this.mist = mist;
     this.misted |= mist != Fog.NO_MIST;
@@ -254,6 +261,9 @@ final class IsoRenderPass {
       if (this.pickDepth != null && this.pickHeight != null) {
         this.pickDepth[index] = depth;
         this.pickHeight[index] = blockY;
+        if (this.pickBiome != null) {
+          this.pickBiome[index] = this.biome;
+        }
       }
     }
   }
@@ -335,12 +345,13 @@ final class IsoRenderPass {
     }
     return new RenderedImage(
         ImageUtils.fromPixels(this.size, this.pixels),
-        this.pickDepth == null || this.pickHeight == null
+        this.pickDepth == null || this.pickHeight == null || this.pickBiome == null
             ? null
             : new PickBuffer(
                 this.size,
                 this.pickDepth,
                 this.pickHeight,
+                this.pickBiome,
                 PickBuffer.ISOMETRIC_SCALE,
                 PickBuffer.ISOMETRIC_DEPTH_PER_HEIGHT),
         unveiled == null || !this.misted ? null : ImageUtils.fromPixels(this.size, unveiled),

@@ -3,7 +3,12 @@ package net.aerulion.taerra.rendering.tile;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
@@ -16,7 +21,12 @@ public final class PickBuffer {
 
   public static final int UNPAINTED = Integer.MIN_VALUE;
 
-  public static final int FORMAT_VERSION = 3;
+  public static final int FORMAT_VERSION = 4;
+
+  public static final int MAX_BIOMES = 255;
+
+  private static final int NO_BIOME = 0xFF;
+  private static final int PREVIOUS_VERSION = 3;
 
   public static final int HEADER_BYTES = 18;
 
@@ -37,6 +47,7 @@ public final class PickBuffer {
   private final int @NotNull [] height;
   private final int scale;
   private final int depthPerHeight;
+  private final @Nullable String @NotNull [] biome;
 
   public PickBuffer(final int size, final int @NotNull [] depth, final int @NotNull [] height) {
     this(size, depth, height, 1, 0);
@@ -48,8 +59,23 @@ public final class PickBuffer {
       final int @NotNull [] height,
       final int scale,
       final int depthPerHeight) {
+    this(size, depth, height, new String[size * size], scale, depthPerHeight);
+  }
+
+  /**
+   * @param biome the namespaced key of each pixel's biome, or null where it is unknown
+   */
+  public PickBuffer(
+      final int size,
+      final int @NotNull [] depth,
+      final int @NotNull [] height,
+      final @Nullable String @NotNull [] biome,
+      final int scale,
+      final int depthPerHeight) {
     super();
-    if (depth.length != size * size || height.length != size * size) {
+    if (depth.length != size * size
+        || height.length != size * size
+        || biome.length != size * size) {
       throw new IllegalArgumentException("Pick planes must hold " + size * size + " values");
     }
     if (scale < 1 || size % scale != 0) {
@@ -60,12 +86,13 @@ public final class PickBuffer {
     this.height = height;
     this.scale = scale;
     this.depthPerHeight = depthPerHeight;
+    this.biome = biome;
   }
 
   public static @Nullable PickBuffer decode(final byte @NotNull [] raw) {
     if (raw.length < LEGACY_HEADER_BYTES
         || !Arrays.equals(raw, 0, MAGIC.length, MAGIC, 0, MAGIC.length)
-        || (raw[4] != FORMAT_VERSION && raw[4] != LEGACY_VERSION)) {
+        || (raw[4] != FORMAT_VERSION && raw[4] != PREVIOUS_VERSION && raw[4] != LEGACY_VERSION)) {
       return null;
     }
     final boolean legacy = raw[4] == LEGACY_VERSION;
@@ -86,9 +113,28 @@ public final class PickBuffer {
     final int stored = size / scale;
     final int cells = stored * stored;
     final int maskBytes = legacy ? 0 : (cells + 7) / 8;
-    final byte @Nullable [] body = inflate(raw, headerBytes, maskBytes + cells * width * 2);
-    if (body == null) {
+    final int planeBytes = maskBytes + cells * width * 2;
+    final boolean withBiomes = raw[4] == FORMAT_VERSION;
+    final byte @Nullable [] body =
+        withBiomes ? inflateAll(raw, headerBytes) : inflate(raw, headerBytes, planeBytes);
+    if (body == null || body.length < planeBytes + (withBiomes ? cells + 1 : 0)) {
       return null;
+    }
+    final @NotNull List<String> palette = new ArrayList<>();
+    if (withBiomes) {
+      int offset = planeBytes + cells;
+      final int count = body[offset++] & 0xFF;
+      for (int entry = 0; entry < count; entry++) {
+        if (offset >= body.length) {
+          return null;
+        }
+        final int length = body[offset++] & 0xFF;
+        if (offset + length > body.length) {
+          return null;
+        }
+        palette.add(new String(body, offset, length, StandardCharsets.UTF_8));
+        offset += length;
+      }
     }
 
     final int @NotNull [] cellDepth = new int[cells];
@@ -112,6 +158,7 @@ public final class PickBuffer {
 
     final int @NotNull [] depth = new int[size * size];
     final int @NotNull [] height = new int[size * size];
+    final @Nullable String @NotNull [] biome = new String[size * size];
     for (int index = 0; index < depth.length; index++) {
       final int cell = index / size / scale * stored + index % size / scale;
       final boolean empty =
@@ -124,8 +171,12 @@ public final class PickBuffer {
               ? UNPAINTED
               : originDepth + cellDepth[cell] + (legacy ? 0 : depthPerHeight * blockY);
       height[index] = blockY;
+      if (withBiomes) {
+        final int entry = body[planeBytes + cell] & 0xFF;
+        biome[index] = entry < palette.size() ? palette.get(entry) : null;
+      }
     }
-    return new PickBuffer(size, depth, height, scale, depthPerHeight);
+    return new PickBuffer(size, depth, height, biome, scale, depthPerHeight);
   }
 
   private static byte @Nullable [] inflate(
@@ -142,6 +193,24 @@ public final class PickBuffer {
         read += chunk;
       }
       return read == length ? out : null;
+    } catch (final DataFormatException e) {
+      return null;
+    }
+  }
+
+  private static byte @Nullable [] inflateAll(final byte @NotNull [] raw, final int offset) {
+    final @NotNull ByteArrayOutputStream out = new ByteArrayOutputStream(raw.length * 4);
+    final byte @NotNull [] chunk = new byte[8192];
+    try (final @NotNull Inflater inflater = new Inflater()) {
+      inflater.setInput(raw, offset, raw.length - offset);
+      while (!inflater.finished()) {
+        final int read = inflater.inflate(chunk);
+        if (read == 0 && (inflater.needsInput() || inflater.needsDictionary())) {
+          return null;
+        }
+        out.write(chunk, 0, read);
+      }
+      return out.toByteArray();
     } catch (final DataFormatException e) {
       return null;
     }
@@ -203,7 +272,8 @@ public final class PickBuffer {
         depth[index] = UNPAINTED;
       }
     }
-    return new PickBuffer(this.size, depth, this.height, this.scale, this.depthPerHeight);
+    return new PickBuffer(
+        this.size, depth, this.height, this.biome, this.scale, this.depthPerHeight);
   }
 
   public int size() {
@@ -222,11 +292,22 @@ public final class PickBuffer {
     return index < 0 ? null : new int[] {this.depth[index], this.height[index]};
   }
 
+  public @Nullable String biome(final int x, final int y) {
+    if (x < 0 || y < 0 || x >= this.size || y >= this.size) {
+      return null;
+    }
+    final int index = representative(x / this.scale, y / this.scale);
+    return index < 0 ? null : this.biome[index];
+  }
+
   public byte @Nullable [] encode() throws IOException {
     final int stored = this.size / this.scale;
     final int cells = stored * stored;
     final int @NotNull [] cellDepth = new int[cells];
     final int @NotNull [] cellHeight = new int[cells];
+    final byte @NotNull [] cellBiome = new byte[cells];
+    final @NotNull Map<String, Integer> palette = new HashMap<>();
+    final @NotNull List<byte[]> paletteKeys = new ArrayList<>();
     final boolean @NotNull [] empty = new boolean[cells];
     long minDepth = Long.MAX_VALUE;
     long maxDepth = Long.MIN_VALUE;
@@ -235,8 +316,26 @@ public final class PickBuffer {
     for (int cell = 0; cell < cells; cell++) {
       final int index = representative(cell % stored, cell / stored);
       empty[cell] = index < 0;
+      cellBiome[cell] = (byte) NO_BIOME;
       if (empty[cell]) {
         continue;
+      }
+      final @Nullable String key = this.biome[index];
+      if (key != null) {
+        final byte @NotNull [] encodedKey = key.getBytes(StandardCharsets.UTF_8);
+        if (encodedKey.length <= 0xFF) {
+          final Integer entry =
+              palette.computeIfAbsent(
+                  key,
+                  ignored -> {
+                    if (paletteKeys.size() >= MAX_BIOMES) {
+                      return NO_BIOME;
+                    }
+                    paletteKeys.add(encodedKey);
+                    return paletteKeys.size() - 1;
+                  });
+          cellBiome[cell] = (byte) entry.intValue();
+        }
       }
       final long relative = this.depth[index] - (long) this.depthPerHeight * this.height[index];
       if (relative < Integer.MIN_VALUE || relative > Integer.MAX_VALUE) {
@@ -258,7 +357,20 @@ public final class PickBuffer {
 
     final int width = maxDepth - minDepth <= 0xFF && maxHeight - minHeight <= 0xFF ? 1 : 2;
     final int maskBytes = (cells + 7) / 8;
-    final byte @NotNull [] body = new byte[maskBytes + cells * width * 2];
+    int paletteBytes = 1;
+    for (final byte @NotNull [] key : paletteKeys) {
+      paletteBytes += 1 + key.length;
+    }
+    final int planeBytes = maskBytes + cells * width * 2;
+    final byte @NotNull [] body = new byte[planeBytes + cells + paletteBytes];
+    System.arraycopy(cellBiome, 0, body, planeBytes, cells);
+    int offset = planeBytes + cells;
+    body[offset++] = (byte) paletteKeys.size();
+    for (final byte @NotNull [] key : paletteKeys) {
+      body[offset++] = (byte) key.length;
+      System.arraycopy(key, 0, body, offset, key.length);
+      offset += key.length;
+    }
     int previousHeight = 0;
     for (int cell = 0; cell < cells; cell++) {
       final int predictedDepth = cell >= stored ? cellDepth[cell - stored] : 0;

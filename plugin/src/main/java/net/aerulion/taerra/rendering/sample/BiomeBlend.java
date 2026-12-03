@@ -44,6 +44,14 @@ public final class BiomeBlend {
     return this.last[ChunkColumns.columnIndex(blockX & 15, blockZ & 15)];
   }
 
+  /** The namespaced key of the column's biome, or null where the chunk is not loaded. */
+  public @Nullable String keyAt(final int blockX, final int blockZ) {
+    final @Nullable ChunkColumns columns = this.source.columnsFor(blockX >> 4, blockZ >> 4);
+    return columns == null
+        ? null
+        : BiomeKeys.of(columns.columnBiome(ChunkColumns.columnIndex(blockX & 15, blockZ & 15)));
+  }
+
   private @Nullable TintColors @NotNull [] blend(final int chunkX, final int chunkZ) {
     final @Nullable ChunkColumns @NotNull [] around = new ChunkColumns[9];
     for (int offsetX = -1; offsetX <= 1; offsetX++) {

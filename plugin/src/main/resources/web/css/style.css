@@ -3159,6 +3159,20 @@
         font: 600 var(--text-s)/1 var(--font-body);
     }
 
+    .hud .hud__biome {
+        position: absolute;
+        right: calc(100% + var(--space-4));
+        top: -2px;
+        bottom: -2px;
+        align-items: center;
+        padding: 0 var(--space-3);
+        background: var(--stone-700);
+        border: var(--edge);
+        box-shadow: inset 2px 2px rgb(255 255 255 / .1);
+        color: var(--stone-100);
+        white-space: nowrap;
+    }
+
     .hud b {
         color: var(--white);
         font: 600 var(--text-xs)/1 var(--font-mono);
@@ -4562,6 +4576,10 @@
 
         .panel.is-collapsed .panel__toggle::before {
             rotate: 90deg;
+        }
+
+        .hud .hud__biome {
+            right: calc(100% + var(--space-2));
         }
 
         .panel .hud {

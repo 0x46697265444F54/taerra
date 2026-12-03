@@ -11,6 +11,7 @@ import net.aerulion.taerra.rendering.color.BlockColors;
 import net.aerulion.taerra.rendering.color.MapColorResolver;
 import net.aerulion.taerra.rendering.color.TintColors;
 import net.aerulion.taerra.rendering.sample.BiomeBlend;
+import net.aerulion.taerra.rendering.sample.BiomeKeys;
 import net.aerulion.taerra.rendering.sample.ChunkColumns;
 import net.aerulion.taerra.rendering.sample.ChunkColumnsSource;
 import net.aerulion.taerra.rendering.sample.ColumnHeightField;
@@ -371,6 +372,7 @@ public final class IsoTileRendererImpl implements IsoTileRenderer {
 
     neighborTops(rotation, around, localX, localZ, neighborTops);
     pass.mist(mist);
+    pass.biome(BiomeKeys.of(chunk.columnBiome(columnIndex)));
     if (sky) {
       drawSky(pass, -1, originColumn, rotatedX, rotatedZ, Fog.ceilingY(mist), Fog.SKY_Y);
     }

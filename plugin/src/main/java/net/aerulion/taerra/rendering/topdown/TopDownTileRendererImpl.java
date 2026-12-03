@@ -68,6 +68,7 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
     final int @NotNull [] pixels = new int[tileSize * tileSize];
     final int @NotNull [] pickDepth = new int[tileSize * tileSize];
     final int @NotNull [] pickHeight = new int[tileSize * tileSize];
+    final @Nullable String @NotNull [] pickBiome = new String[tileSize * tileSize];
     Arrays.fill(pickDepth, PickBuffer.UNPAINTED);
     int @Nullable [] unveiled = null;
 
@@ -183,12 +184,13 @@ public final class TopDownTileRendererImpl implements TopDownTileRenderer {
                 visibleY);
         pickDepth[z * tileSize + x] = 0;
         pickHeight[z * tileSize + x] = visibleY;
+        pickBiome[z * tileSize + x] = biomes.keyAt(startBlockX + x, startBlockZ + z);
       }
     }
 
     return new RenderedImage(
         ImageUtils.fromPixels(tileSize, pixels),
-        new PickBuffer(tileSize, pickDepth, pickHeight),
+        new PickBuffer(tileSize, pickDepth, pickHeight, pickBiome, 1, 0),
         unveiled == null ? null : ImageUtils.fromPixels(tileSize, unveiled));
   }
 
