@@ -52,6 +52,7 @@ public final class MarkerIconsImpl implements MarkerIcons, Listener {
           "shop",
           "chest",
           "bed",
+          "lodestone",
           "anchor",
           "boat",
           "tree",

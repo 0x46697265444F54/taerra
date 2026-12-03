@@ -14,16 +14,16 @@ import org.jetbrains.annotations.Nullable;
  * <p>An icon is a {@value #SIZE} × {@value #SIZE} image named by a key, drawn one pixel per pixel
  * of the badge. TAERRA ships built-in icons in the {@code taerra} namespace, which {@link
  * #builtIn(String)} names: {@code marker}, {@code gem}, {@code home}, {@code castle}, {@code
- * tower}, {@code temple}, {@code shop}, {@code chest}, {@code bed}, {@code anchor}, {@code boat},
- * {@code tree}, {@code mountain}, {@code fish}, {@code fire}, {@code pickaxe}, {@code sword},
- * {@code key}, {@code potion}, {@code bell}, {@code crown}, {@code flag}, {@code star}, {@code
- * heart}, {@code skull}, {@code death}, {@code info}, {@code warning}, {@code person}, {@code
- * mail}, {@code checkmark}, {@code cross}, {@code plus}, {@code minus}, {@code ring}, {@code
- * arrow_up}, {@code arrow_right}, {@code arrow_down} and {@code arrow_left}. Icons the server's
- * admins upload on the web map are in the {@code taerra} namespace too; icons plugins register are
- * in their own namespace and removed when the plugin disables. An icon whose visible pixels are all
- * pure white or all pure black is drawn white, or black on badges too light for white, like the
- * built-in ones; any other icon keeps its colors.
+ * tower}, {@code temple}, {@code shop}, {@code chest}, {@code bed}, {@code lodestone}, {@code
+ * anchor}, {@code boat}, {@code tree}, {@code mountain}, {@code fish}, {@code fire}, {@code
+ * pickaxe}, {@code sword}, {@code key}, {@code potion}, {@code bell}, {@code crown}, {@code flag},
+ * {@code star}, {@code heart}, {@code skull}, {@code death}, {@code info}, {@code warning}, {@code
+ * person}, {@code mail}, {@code checkmark}, {@code cross}, {@code plus}, {@code minus}, {@code
+ * ring}, {@code arrow_up}, {@code arrow_right}, {@code arrow_down} and {@code arrow_left}. Icons
+ * the server's admins upload on the web map are in the {@code taerra} namespace too; icons plugins
+ * register are in their own namespace and removed when the plugin disables. An icon whose visible
+ * pixels are all pure white or all pure black is drawn white, or black on badges too light for
+ * white, like the built-in ones; any other icon keeps its colors.
  *
  * <p>A point without a registered icon shows its layer's icon, if one is set with {@code /taerra
  * config layer}, or else {@code marker}, or {@code gem} on the layers only one player sees. All
