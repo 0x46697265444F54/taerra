@@ -30,6 +30,14 @@ public final class WebSettings {
     return this.plugin.getConfig().getInt("web.port", DEFAULT_PORT);
   }
 
+  public @NotNull List<String> sidebarLayerOrder() {
+    return this.plugin.getConfig().getStringList("markers.sidebar.layer-order");
+  }
+
+  public @NotNull List<String> hiddenSidebarLayers() {
+    return this.plugin.getConfig().getStringList("markers.sidebar.hidden-layers");
+  }
+
   public @NotNull List<String> languages() {
     return this.plugin.getConfig().getStringList("web.languages");
   }

@@ -216,6 +216,7 @@ async function refreshServerName() {
     try {
         const config = await fetchJson('api/config');
         showVersion(config.version ?? '');
+        markerManager.setPlayersSidebar(config.playersSidebar);
         const name = config.name ?? '';
         if (name === serverName) {
             return;
@@ -1049,6 +1050,7 @@ setupTooltips();
 setupMapStyle();
 setupLayers();
 await accountReady;
+void refreshServerName();
 wsManager.connect();
 await loadWorlds().finally(() => document.documentElement.classList.add('is-ready'));
 await Promise.all([loadPlayers(), loadSky()]);

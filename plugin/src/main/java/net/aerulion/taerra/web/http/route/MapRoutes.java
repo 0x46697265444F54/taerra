@@ -276,32 +276,37 @@ public final class MapRoutes implements Routes {
 
   private void handleConfigRequest(final @NotNull Context ctx) {
     final @NotNull String name = this.web.name();
-    ctx.json(
-        Map.of(
-            "name",
-            name,
-            "version",
-            this.plugin.getPluginMeta().getVersion(),
-            "tileSize",
-            TileGeometry.TILE_SIZE,
-            "maxZoom",
-            TileGeometry.LEAFLET_GROUND_ZOOM,
-            "minZoom",
-            this.taerraConfig.topDownMinZoom(),
-            "displayMaxZoom",
-            this.taerraConfig.topDownMaxZoom(),
-            "isometric",
+    ctx.header("Cache-Control", "no-cache")
+        .json(
             Map.of(
+                "playersSidebar",
+                Map.of(
+                    "order", this.web.sidebarLayerOrder().indexOf("players"),
+                    "hidden", this.web.hiddenSidebarLayers().contains("players")),
+                "name",
+                name,
+                "version",
+                this.plugin.getPluginMeta().getVersion(),
                 "tileSize",
-                IsoTileGeometry.TILE_SIZE,
+                TileGeometry.TILE_SIZE,
                 "maxZoom",
-                IsoTileGeometry.LEAFLET_GROUND_ZOOM,
+                TileGeometry.LEAFLET_GROUND_ZOOM,
                 "minZoom",
-                this.taerraConfig.isometricMinZoom(),
+                this.taerraConfig.topDownMinZoom(),
                 "displayMaxZoom",
-                this.taerraConfig.isometricMaxZoom(),
-                "blockWidth",
-                IsoTileGeometry.BASE_BLOCK_WIDTH)));
+                this.taerraConfig.topDownMaxZoom(),
+                "isometric",
+                Map.of(
+                    "tileSize",
+                    IsoTileGeometry.TILE_SIZE,
+                    "maxZoom",
+                    IsoTileGeometry.LEAFLET_GROUND_ZOOM,
+                    "minZoom",
+                    this.taerraConfig.isometricMinZoom(),
+                    "displayMaxZoom",
+                    this.taerraConfig.isometricMaxZoom(),
+                    "blockWidth",
+                    IsoTileGeometry.BASE_BLOCK_WIDTH)));
   }
 
   private void handleManifestRequest(final @NotNull Context ctx) {
@@ -482,8 +487,18 @@ public final class MapRoutes implements Routes {
               regions.shownByDefault(),
               this.taerraConfig::layerPrivate));
     }
+    final @NotNull List<String> sidebarOrder = this.web.sidebarLayerOrder();
+    final @NotNull List<String> sidebarHidden = this.web.hiddenSidebarLayers();
     for (final @NotNull Map<String, Object> layer : layers) {
-      final @Nullable Integer scale = this.taerraConfig.layerScale((String) layer.get("id"));
+      final @NotNull String id = (String) layer.get("id");
+      final int order = sidebarOrder.indexOf(id);
+      if (order >= 0) {
+        layer.put("sidebarOrder", order);
+      }
+      if (sidebarHidden.contains(id)) {
+        layer.put("sidebarHidden", true);
+      }
+      final @Nullable Integer scale = this.taerraConfig.layerScale(id);
       if (scale != null) {
         layer.put("minScale", scale);
       }

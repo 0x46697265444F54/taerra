@@ -1048,9 +1048,18 @@ class MarkerManager {
         return translatedOr(`layer.${layer.id}`, layer.label);
     }
 
+    setPlayersSidebar({order = -1, hidden = false} = {}) {
+        PLAYER_LAYER.sidebarOrder = order >= 0 ? order : undefined;
+        PLAYER_LAYER.sidebarHidden = hidden;
+        this.renderControls();
+    }
+
     renderControls() {
+        const layers = [PLAYER_LAYER, ...this.layers]
+            .filter((layer) => !layer.sidebarHidden)
+            .sort((a, b) => (a.sidebarOrder ?? Number.MAX_SAFE_INTEGER) - (b.sidebarOrder ?? Number.MAX_SAFE_INTEGER));
         this.list.replaceChildren(
-            ...[PLAYER_LAYER, ...this.layers].map((layer) => {
+            ...layers.map((layer) => {
                 const toggle = document.createElement('input');
                 toggle.type = 'checkbox';
                 toggle.className = 'checkbox';

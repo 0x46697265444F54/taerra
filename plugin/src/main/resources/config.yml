@@ -77,44 +77,66 @@ storage:
 
 # Worlds to render, by dimension key. None by default: enable them in game with
 # /taerra config world <world> enable
-worlds: [ ]
+worlds: []
 
 # Names shown on the map instead of the dimension's own, by dimension key, like
 #   minecraft:overworld: Survival
 # Set in game with /taerra config world <world> name <name>; the order of the worlds above is the
 # order on the map, set with /taerra config world <world> position <number>
-world-names: { }
+world-names: {}
 
 # Worlds rendering only one of the two map views, to save disk space, by dimension key, like
 #   minecraft:the_nether: top_down
 # top_down or isometric; worlds not listed render both. Set in game with
 # /taerra config world <world> views <both|top_down|isometric>
-world-views: { }
+world-views: {}
 
 # Worlds only logged-in viewers with taerra.world.<world> see, the colon swapped for a dot:
 # minecraft:the_end needs taerra.world.minecraft.the_end. Players log in with /taerra login.
 # Set in game with /taerra config world <world> private
-private-worlds: [ ]
+private-worlds: []
 
 # Worlds whose players everyone sees listed, with their world, but only logged-in viewers with
 # taerra.players.<world> see where: minecraft:overworld needs taerra.players.minecraft.overworld.
 # Set in game with /taerra config world <world> players private
-private-players: [ ]
+private-players: []
 
 # Markers other plugins draw on the map
 markers:
+  # Sidebar controls. Apply edits with /taerra reload.
+  # Layer IDs for both lists:
+  # - players         Online players
+  # - spawn           World spawn
+  # - waypoints       Server waypoints without a group
+  # - personal        Personal waypoints
+  # - regions         TAERRA regions
+  # - worldborder     World border
+  # - chunks          Loaded chunks
+  # - worldguard      WorldGuard regions
+  # - towny           Towny towns
+  # - griefprevention GriefPrevention claims
+  # - plotsquared     PlotSquared plots
+  # Use waypoints.<group-id> for a waypoint group, such as waypoints.shops.
+  # For layers added by other plugins, use the ID registered by that plugin.
+  sidebar:
+    # List layer IDs from top to bottom. Unlisted layers follow in their usual order.
+    # Example: [players, spawn, waypoints, waypoints.shops]
+    layer-order: []
+    # Hide these controls while keeping the layers' map visibility settings.
+    # Example: [worldborder, chunks]
+    hidden-layers: []
   # Layers only logged-in viewers with taerra.layer.<layer> see, like taerra.layer.worldguard.
   # Set in game with /taerra config layer <layer> private
-  private-layers: [ chunks, worldguard, griefprevention ]
+  private-layers: [chunks, worldguard, griefprevention]
   # The icon each layer's points show unless they have their own, like
   # - { layer: waypoints.shops, icon: "taerra:shop" }
   # Set in game with /taerra config layer <layer> icon <icon>
-  layer-icons: [ ]
+  layer-icons: []
   # How far in viewers must zoom before a layer shows: the pixels one block takes on screen ("4px")
   # or the blocks one pixel takes ("8blocks"), like
   # - { layer: waypoints.shops, scale: 1px }
   # Set in game with /taerra config layer <layer> scale <scale>
-  layer-scales: [ ]
+  layer-scales: []
   spawn:
     # Mark each world's spawn point on a layer of its own, moved along when the spawn moves
     enabled: true
