@@ -15,6 +15,7 @@
   "players.title": "Players",
   "navigation.label": "Navigation",
   "navigation.to": "Navigating to {name}",
+  "navigation.distance": "{distance} blocks",
   "navigation.show": "Show",
   "navigation.stop": "Stop",
   "players.empty": "No players in sight",

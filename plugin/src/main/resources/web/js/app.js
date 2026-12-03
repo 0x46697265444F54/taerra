@@ -967,6 +967,7 @@ skyManager.initialize({
     selectWorld: (name) => void selectWorld(name)
 });
 navigationManager.initialize();
+navigationManager.players = playerManager;
 navigationManager.onShow = (target) => {
     void selectWorld(target.world);
     if (target.player) {

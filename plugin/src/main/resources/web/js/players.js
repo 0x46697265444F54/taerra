@@ -170,6 +170,7 @@ class PlayerManager {
         }
 
         this.render();
+        navigationManager.trace();
     }
 
     render() {
@@ -356,6 +357,7 @@ class PlayerManager {
                 entry.glide = null;
             }
         }
+        navigationManager.trace();
         if (moving) {
             this.frame = requestAnimationFrame((next) => this.tick(next));
         }
@@ -390,6 +392,7 @@ class PlayerManager {
                 this.aim(entry);
             }
         }
+        navigationManager.trace();
     }
 }
 

@@ -15,6 +15,7 @@
   "players.title": "Spieler:innen",
   "navigation.label": "Navigation",
   "navigation.to": "Navigation zu {name}",
+  "navigation.distance": "{distance} Blöcke",
   "navigation.show": "Zeigen",
   "navigation.stop": "Beenden",
   "players.empty": "Niemand in Sicht",
