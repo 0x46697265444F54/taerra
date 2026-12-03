@@ -542,15 +542,6 @@ class MapManager {
         const scope = this.tileScope();
         const stashing = (Base) => ({
             _isValidTile,
-            _initTile(tile) {
-                Base.prototype._initTile.call(this, tile);
-                // Fractional device pixel ratios leave hairline gaps between tiles, which Leaflet fills by
-                // adding tile edges together (plus-lighter), drawing bright lines instead. A pixel of overlap
-                // covers them, sized here as Leaflet sizes tiles past the native zoom bigger than the grid.
-                const size = this.getTileSize();
-                tile.style.width = `${size.x + 1}px`;
-                tile.style.height = `${size.y + 1}px`;
-            },
             createTile(coords, done) {
                 const stashed = manager.takeStashedTile(scope, coords);
                 if (!stashed) {
@@ -629,13 +620,8 @@ class MapManager {
                 const size = MapManager.LEAFLET_TILE_SIZE;
                 const left = coords.x * size;
                 const top = coords.y * size;
-                // Tiles past the native zoom are drawn bigger, and all overlap the next by a pixel (see _initTile).
-                const shown = this.tileLayer.getTileSize().x;
-                const factor = shown / size;
-                const points = outline.map((point) =>
-                    L.point((point.x * scale - left) * factor, (point.y * scale - top) * factor)
-                );
-                const clipped = L.PolyUtil.clipPolygon(points, L.bounds([0, 0], [shown + 1, shown + 1]));
+                const points = outline.map((point) => L.point(point.x * scale - left, point.y * scale - top));
+                const clipped = L.PolyUtil.clipPolygon(points, L.bounds([0, 0], [size, size]));
                 tile.style.clipPath =
                     clipped.length >= 3
                         ? `polygon(${clipped.map(({x, y}) => `${x}px ${y}px`).join(', ')})`

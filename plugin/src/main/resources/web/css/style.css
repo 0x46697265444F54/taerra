@@ -2392,12 +2392,6 @@
         image-rendering: pixelated;
     }
 
-    /* Tiles overlap by a pixel (see MapManager), so Leaflet's plus-lighter seam fill would draw bright lines.
-       Important, as unlayered Leaflet rules outrank this layer otherwise. */
-    .leaflet-container .leaflet-tile-container .leaflet-tile {
-        mix-blend-mode: normal !important;
-    }
-
     .leaflet-safari .leaflet-tile {
         image-rendering: -webkit-optimize-contrast;
     }
