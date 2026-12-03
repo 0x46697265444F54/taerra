@@ -155,6 +155,10 @@ markers:
     hover-label: region
     # WorldGuard marks player names resolved from cached UUIDs with an asterisk.
     show-name-asterisks: true
+    # Area colors as quoted '#RRGGBB': claimed regions have owners or members, unclaimed have neither
+    colors:
+      claimed: '#E34A4A'
+      unclaimed: '#52A535'
     # Click-card template. Placeholders in titles, labels and text:
     # {region}, {owners}, {members}, {priority}, {world}.
     # Use an empty title to hide it, or rows: [] to hide all detail rows.

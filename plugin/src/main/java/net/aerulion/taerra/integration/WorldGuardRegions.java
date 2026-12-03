@@ -19,6 +19,7 @@ import net.aerulion.taerra.api.marker.MarkerLayer;
 import net.aerulion.taerra.api.marker.MarkerRegistry;
 import net.aerulion.taerra.config.TaerraConfig;
 import net.aerulion.taerra.model.WorldKeys;
+import net.aerulion.taerra.util.HexColors;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.World;
@@ -36,8 +37,8 @@ public final class WorldGuardRegions {
   private static final @NotNull Pattern CACHED_NAME_SUFFIX =
       Pattern.compile("(^|, )([^:,]+)\\*(?=, |$)");
 
-  private static final @NotNull Color UNCLAIMED = Color.fromRGB(0x52A535);
-  private static final @NotNull Color CLAIMED = Color.fromRGB(0xE34A4A);
+  private static final int UNCLAIMED = 0x52A535;
+  private static final int CLAIMED = 0xE34A4A;
 
   private WorldGuardRegions() {
     super();
@@ -56,6 +57,8 @@ public final class WorldGuardRegions {
             file.getString(SETTINGS + "region-prefix", "").toLowerCase(Locale.ROOT),
             file.getString(SETTINGS + "hover-label", "region").toLowerCase(Locale.ROOT),
             file.getBoolean(SETTINGS + "show-name-asterisks", true),
+            color(file, "claimed", CLAIMED),
+            color(file, "unclaimed", UNCLAIMED),
             WorldGuardCardTemplate.read(file.getConfigurationSection(SETTINGS + "card")),
             WorldGuardSearchTemplate.read(file.getConfigurationSection(SETTINGS + "search")));
     return Bukkit.getScheduler()
@@ -125,10 +128,17 @@ public final class WorldGuardRegions {
             "priority", Integer.toString(region.getPriority()),
             "world", world.getName());
     return Marker.polygon(id, world.getKey(), outline, min.y(), max.y() + 1, region.getId())
-        .withColor(ownerDomain.size() + memberDomain.size() > 0 ? CLAIMED : UNCLAIMED)
+        .withColor(
+            ownerDomain.size() + memberDomain.size() > 0 ? options.claimed() : options.unclaimed())
         .withHoverLabel(hover)
         .withCard(options.card().render(values))
         .withSearch(options.search().render(values));
+  }
+
+  private static @NotNull Color color(
+      final @NotNull FileConfiguration file, final @NotNull String key, final int fallback) {
+    return Color.fromRGB(
+        HexColors.parseRgb(file.getString(SETTINGS + "colors." + key)).orElse(fallback));
   }
 
   private static @NotNull String names(
@@ -152,6 +162,8 @@ public final class WorldGuardRegions {
       @NotNull String regionPrefix,
       @NotNull String hoverLabel,
       boolean showNameAsterisks,
+      @NotNull Color claimed,
+      @NotNull Color unclaimed,
       @NotNull WorldGuardCardTemplate card,
       @NotNull WorldGuardSearchTemplate search) {}
 }
