@@ -1237,7 +1237,6 @@
     }
 
     .map-btn,
-    .leaflet-touch .leaflet-bar a,
     .leaflet-bar a {
         display: grid;
         place-items: center;
@@ -2392,8 +2391,10 @@
         image-rendering: pixelated;
     }
 
-    .leaflet-safari .leaflet-tile {
-        image-rendering: -webkit-optimize-contrast;
+    @supports (font: -apple-system-body) {
+        .leaflet-tile {
+            image-rendering: -webkit-optimize-contrast;
+        }
     }
 
     .leaflet-right .leaflet-control {
@@ -2408,15 +2409,13 @@
         margin-top: var(--gap);
     }
 
-    .leaflet-bar,
-    .leaflet-touch .leaflet-bar {
+    .leaflet-bar {
         border: 0;
         border-radius: 0;
         box-shadow: none;
     }
 
-    .leaflet-bar a + a,
-    .leaflet-touch .leaflet-bar a + a {
+    .leaflet-bar a + a {
         margin-top: -2px;
     }
 

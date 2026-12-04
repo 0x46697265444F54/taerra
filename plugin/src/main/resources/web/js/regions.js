@@ -1,3 +1,4 @@
+import {DivIcon, LayerGroup, Marker} from '../vendor/leaflet/leaflet.js';
 import {markerManager} from './markers.js';
 import {element} from './ui.js';
 import {mapManager} from './map.js';
@@ -20,7 +21,7 @@ class RegionManager {
     }
 
     initialize() {
-        this.labels = L.layerGroup().addTo(mapManager.getMap());
+        this.labels = new LayerGroup().addTo(mapManager.getMap());
     }
 
     async load(world) {
@@ -71,10 +72,10 @@ class RegionManager {
                 continue;
             }
             const [x, z] = region.label;
-            L.marker(mapManager.project(x, LABEL_Y, z), {
+            new Marker(mapManager.project(x, LABEL_Y, z), {
                 interactive: false,
                 keyboard: false,
-                icon: L.divIcon({
+                icon: new DivIcon({
                     className: 'region-name-icon',
                     html: element('span', 'region-name', region.name),
                     iconSize: null

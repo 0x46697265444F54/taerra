@@ -1,3 +1,21 @@
+import {
+    Bounds,
+    Canvas,
+    Control,
+    DivIcon,
+    DomEvent,
+    DomUtil,
+    GridLayer,
+    LatLng,
+    LatLngBounds,
+    LeafletMap,
+    Marker,
+    Point,
+    PolyUtil,
+    SimpleCRS,
+    TileLayer,
+    ZoomControl
+} from '../vendor/leaflet/leaflet.js';
 import {t} from './i18n.js';
 
 const coordinateNumbers = new Intl.NumberFormat('en-US');
@@ -37,8 +55,25 @@ const DOUBLE_TAP_SLOP = 30;
 const QUICK_ZOOM_PIXELS = 120;
 const QUICK_ZOOM_DEAD = 4;
 
+// Leaflet drops a wheel step that arrives while a zoom animates, so a quick second notch did nothing. Such a
+// step now waits for the animation to end, one level at most, so a trackpad's trailing scroll cannot run on.
+function queuedWheelZoom(map) {
+    const wheel = map.scrollWheelZoom;
+    const perform = wheel._performZoom;
+    wheel._performZoom = function () {
+        if (!map._zoomInputBlocked()) {
+            perform.call(this);
+            return;
+        }
+        // Leaflet turns any delta up to about 1.5 levels' worth into a single level.
+        this._delta = Math.sign(this._delta) * map.options.wheelPxPerZoomLevel;
+        clearTimeout(this._timer);
+        this._timer = setTimeout(() => this._performZoom(), map.options.wheelDebounceTime);
+    };
+}
+
 function quickZoom(map) {
-    const point = (touch) => map.mouseEventToContainerPoint(touch);
+    const point = (touch) => map.pointerEventToContainerPoint(touch);
     let tap = null;
     let last = null;
     let gesture = null;
@@ -58,20 +93,19 @@ function quickZoom(map) {
         gesture.zoom = Math.min(map.getMaxZoom(), Math.max(map.getMinZoom(), gesture.start + dy / QUICK_ZOOM_PIXELS));
         const offset = gesture.anchor.subtract(map.getSize()._divideBy(2));
         gesture.center = map.unproject(map.project(gesture.latLng, gesture.zoom).subtract(offset), gesture.zoom);
-        L.Util.cancelAnimFrame(gesture.frame);
-        gesture.frame = L.Util.requestAnimFrame(() =>
-            map._move(gesture.center, gesture.zoom, {pinch: true, round: false})
-        );
+        cancelAnimationFrame(gesture.frame);
+        gesture.frame = requestAnimationFrame(() => map._move(gesture.center, gesture.zoom, {pinch: true}));
     };
     const end = () => {
         document.removeEventListener('touchmove', move);
         document.removeEventListener('touchend', end);
         document.removeEventListener('touchcancel', end);
-        L.Util.cancelAnimFrame(gesture.frame);
+        cancelAnimationFrame(gesture.frame);
         if (!gesture.moved) {
             map.setZoomAround(gesture.anchor, map.getZoom() + 1);
-        } else if (map.options.zoomAnimation) {
-            map._animateZoom(gesture.center, map._limitZoom(gesture.zoom), true, map.options.zoomSnap);
+        } else if (map._zoomAnimated) {
+            // As Leaflet's pinch ends: with zoomSnap the animation leaves grid layers to update at its end.
+            map._animateZoom(gesture.center, map._limitZoom(gesture.zoom), !!map.options.zoomSnap);
         } else {
             map._resetView(gesture.center, map._limitZoom(gesture.zoom));
         }
@@ -139,6 +173,8 @@ class MapManager {
     static BULK_REFRESH_SPREAD_MILLIS = 3000;
     // Tiles kept after leaving the view, about 64 MB decoded at most.
     static TILE_STASH_LIMIT = 256;
+    // How far a border clip reaches past the tile, in CSS pixels, so its edges never meet the tile's.
+    static TILE_CLIP_PADDING = 8;
 
     constructor() {
         this.map = null;
@@ -318,39 +354,41 @@ class MapManager {
     async initialize() {
         await this.loadGeometry();
 
-        this.map = L.map('map', {
-            renderer: L.canvas({tolerance: 6}),
-            crs: L.CRS.Simple,
+        const leafletText = {'Close popup': t('map.closePopup')};
+        this.map = new LeafletMap('map', {
+            renderer: new Canvas({tolerance: 6}),
+            crs: SimpleCRS,
             minZoom: 0,
             maxZoom: Math.max(this.maxZoom, this.isometric.maxZoom),
             zoom: 2,
             center: [0, 0],
             zoomControl: false,
             attributionControl: false,
-            wheelPxPerZoomLevel: 120,
-            zoomSnap: 1
+            zoomSnap: 1,
+            translate: (text) => leafletText[text]
         });
-        // Stop inertia before Leaflet captures the pane position for the next drag.
-        this.map.dragging._draggable.on('down', () => this.map._stop());
         quickZoom(this.map);
-        L.control
-            .zoom({
-                position: 'topright',
-                zoomInTitle: t('map.zoomIn'),
-                zoomOutTitle: t('map.zoomOut')
-            })
-            .addTo(this.map);
-        const compass = L.DomUtil.create('button', 'map-btn compass');
+        queuedWheelZoom(this.map);
+        new ZoomControl({
+            position: 'topright',
+            zoomInTitle: t('map.zoomIn'),
+            zoomOutTitle: t('map.zoomOut')
+        }).addTo(this.map);
+        const compass = DomUtil.create('button', 'map-btn compass');
         compass.type = 'button';
         compass.id = 'compass';
         compass.innerHTML = NEEDLE_SVG;
-        L.DomEvent.disableClickPropagation(compass);
+        DomEvent.disableClickPropagation(compass);
         this.needle = compass.firstChild;
-        new (L.Control.extend({onAdd: () => compass}))({position: 'topright'}).addTo(this.map);
+        Object.assign(new Control({position: 'topright'}), {onAdd: () => compass}).addTo(this.map);
         this.updateCompass();
 
         let pending = null;
-        this.map.on('mousemove', (e) => {
+        this.map.on('pointermove', (e) => {
+            // Touch screens show the coordinates of the view's center instead.
+            if (e.originalEvent.pointerType === 'touch') {
+                return;
+            }
             if (pending === null) {
                 requestAnimationFrame(() => {
                     this.updatePointer(pending);
@@ -359,13 +397,7 @@ class MapManager {
             }
             pending = e;
         });
-        this.map.on('popupopen', ({popup}) => {
-            popup
-                .getElement()
-                ?.querySelector('.leaflet-popup-close-button')
-                ?.setAttribute('aria-label', t('map.closePopup'));
-        });
-        this.map.on('mouseout', () => this.forgetPointer());
+        this.map.on('pointerout', () => this.forgetPointer());
         const touchScreen = matchMedia('(hover: none)');
         this.map.on('moveend resize', () => {
             this.keepInBounds();
@@ -419,7 +451,7 @@ class MapManager {
         }
         const {minX, minZ, maxX, maxZ} = this.bounds;
         const zoom = this.map.getZoom();
-        const area = L.bounds(
+        const area = new Bounds(
             [
                 [minX, minZ],
                 [minX, maxZ + 1],
@@ -429,7 +461,7 @@ class MapManager {
         );
         const half = this.map.getSize().divideBy(2);
         this.map.panInsideBounds(
-            L.latLngBounds(
+            new LatLngBounds(
                 this.map.unproject(area.min.subtract(half), zoom),
                 this.map.unproject(area.max.add(half), zoom)
             )
@@ -520,66 +552,79 @@ class MapManager {
         const half = iso ? (this.isometric.blockWidth / 2) * this.isoMapUnitsPerPixel() : 0;
         const outline = border?.outline.map(([x, z]) => {
             const point = this.blockToLatLng(x, z, 0);
-            return L.point(point.lng, -point.lat);
+            return new Point(point.lng, -point.lat);
         });
-        const _isValidTile = function (coords) {
-            if (!L.GridLayer.prototype._isValidTile.call(this, coords)) {
-                return false;
-            }
-            if (!outline) {
-                return true;
-            }
-            const size = MapManager.LEAFLET_TILE_SIZE / Math.pow(2, coords.z);
-            // Allow isometric block faces to extend beyond the projected ground outline.
-            const margin = 2 * half - 1e-7;
-            const bounds = L.bounds(
-                [coords.x * size - margin, coords.y * size + border.minY * half - margin],
-                [(coords.x + 1) * size + margin, (coords.y + 1) * size + border.maxY * half + margin]
-            );
-            return L.PolyUtil.clipPolygon(outline, bounds).length >= 3;
-        };
         const manager = this;
         const scope = this.tileScope();
-        const stashing = (Base) => ({
-            _isValidTile,
-            createTile(coords, done) {
-                const stashed = manager.takeStashedTile(scope, coords);
-                if (!stashed) {
-                    return Base.prototype.createTile.call(this, coords, done);
-                }
-                stashed.el.reused = true;
-                L.Util.requestAnimFrame(() => {
-                    done(null, stashed.el);
-                    if (stashed.stale) {
-                        manager.refreshTile({el: stashed.el, coords});
+        const stashing = (Base) =>
+            class extends Base {
+                _isValidTile(coords) {
+                    if (!super._isValidTile(coords)) {
+                        return false;
                     }
-                });
-                return stashed.el;
-            },
-            _tileReady(coords, err, el) {
-                const tile = this._tiles[this._tileCoordsToKey(coords)];
-                // A refreshed image reloads a tile already on screen.
-                const shown = tile?.active === true;
-                Base.prototype._tileReady.call(this, coords, err, el);
-                if (tile && (shown || tile.el.reused)) {
-                    delete tile.el.reused;
-                    // The tile faded in when it first loaded, so it shows at once instead of again.
-                    tile.loaded = 1;
-                    L.DomUtil.setOpacity(tile.el, 1);
+                    if (!outline) {
+                        return true;
+                    }
+                    const size = MapManager.LEAFLET_TILE_SIZE / Math.pow(2, coords.z);
+                    // Allow isometric block faces to extend beyond the projected ground outline.
+                    const margin = 2 * half - 1e-7;
+                    const bounds = new Bounds(
+                        [coords.x * size - margin, coords.y * size + border.minY * half - margin],
+                        [(coords.x + 1) * size + margin, (coords.y + 1) * size + border.maxY * half + margin]
+                    );
+                    return PolyUtil.clipPolygon(outline, bounds).length >= 3;
                 }
-            },
-            _removeTile(key) {
-                const tile = this._tiles[key];
-                if (!tile?.loaded) {
-                    return Base.prototype._removeTile.call(this, key);
+
+                createTile(coords, done) {
+                    const stashed = manager.takeStashedTile(scope, coords);
+                    if (!stashed) {
+                        return super.createTile(coords, done);
+                    }
+                    stashed.el.reused = true;
+                    requestAnimationFrame(() => {
+                        done(null, stashed.el);
+                        if (stashed.stale) {
+                            manager.refreshTile({el: stashed.el, coords});
+                        }
+                    });
+                    return stashed.el;
                 }
-                manager.stashTile(scope, tile);
-                // The grid's removal keeps the image, where the tile layer's would blank it.
-                return L.GridLayer.prototype._removeTile.call(this, key);
-            }
-        });
+
+                _tileReady(coords, err, el) {
+                    const tile = this._tiles[this._tileCoordsToKey(coords)];
+                    super._tileReady(coords, err, el);
+                    if (tile?.el.reused) {
+                        delete tile.el.reused;
+                        // The tile faded in when it first loaded, so it shows at once instead of again.
+                        for (const fade of tile.el.getAnimations()) {
+                            fade.finish();
+                        }
+                    }
+                }
+
+                _setZoomTransform(level, center, zoom) {
+                    super._setZoomTransform(level, center, zoom);
+                    // Leaflet scales tiles past the native zoom with a 3D transform, which puts them on a layer of
+                    // their own. Safari draws that layer unscaled and stretches it smoothly, blurring the blocks;
+                    // a 2D transform paints the tiles at their final size, where image-rendering keeps them crisp.
+                    level.el.style.transform = level.el.style.transform.replace(
+                        /translate3d\(([^,]+),([^,]+),[^)]*\)/,
+                        'translate($1, $2)'
+                    );
+                }
+
+                _removeTile(key) {
+                    const tile = this._tiles[key];
+                    if (!tile?.loaded) {
+                        return super._removeTile(key);
+                    }
+                    manager.stashTile(scope, tile);
+                    // The grid's removal keeps the image, where the tile layer's would blank it.
+                    return GridLayer.prototype._removeTile.call(this, key);
+                }
+            };
         if (this.layered) {
-            const Layered = L.GridLayer.extend({
+            class Layered extends GridLayer {
                 createTile(coords, done) {
                     const tile = document.createElement('canvas');
                     void manager
@@ -588,8 +633,8 @@ class MapManager {
                         .then(() => done(null, tile));
                     return tile;
                 }
-            });
-            this.tileLayer = new (Layered.extend(stashing(Layered)))(options);
+            }
+            this.tileLayer = new (stashing(Layered))(options);
             this.tileLayer.on('tileunload', ({tile}) => {
                 if (!manager.stashedTiles.has(tile)) {
                     tile.loading?.abort();
@@ -599,8 +644,7 @@ class MapManager {
             const template = this.isIsometric()
                 ? 'api/iso/{world}/{rotation}/{z}/{x}/{y}.png'
                 : 'api/tiles/{world}/{z}/{x}/{y}.png';
-            const TileLayer = L.TileLayer.extend(stashing(L.TileLayer));
-            this.tileLayer = new TileLayer(template, {
+            this.tileLayer = new (stashing(TileLayer))(template, {
                 ...options,
                 world: encodeURIComponent(this.currentWorld),
                 rotation: this.rotation,
@@ -623,14 +667,21 @@ class MapManager {
                 // Tiles past the native zoom are drawn bigger than the grid.
                 const shown = this.tileLayer.getTileSize().x;
                 const factor = shown / size;
-                const points = outline.map((point) =>
-                    L.point((point.x * scale - left) * factor, (point.y * scale - top) * factor)
+                const points = outline.map(
+                    (point) => new Point((point.x * scale - left) * factor, (point.y * scale - top) * factor)
                 );
-                const clipped = L.PolyUtil.clipPolygon(points, L.bounds([0, 0], [shown, shown]));
-                tile.style.clipPath =
-                    clipped.length >= 3
-                        ? `polygon(${clipped.map(({x, y}) => `${x}px ${y}px`).join(', ')})`
-                        : 'inset(100%)';
+                // A clip edge on a tile edge is antialiased again, which defeats Leaflet's plus-lighter seam
+                // fill and shows the grid on fractional scales. Clipping past the tile keeps the border the only
+                // clip edge, and tiles the border does not cross are not clipped at all.
+                const pad = MapManager.TILE_CLIP_PADDING;
+                const clipped = PolyUtil.clipPolygon(points, new Bounds([-pad, -pad], [shown + pad, shown + pad]));
+                if (clipped.length < 3) {
+                    tile.style.clipPath = 'inset(100%)';
+                } else if (MapManager.polygonArea(clipped) >= (shown + 2 * pad) ** 2 - 1e-3) {
+                    tile.style.clipPath = '';
+                } else {
+                    tile.style.clipPath = `polygon(${clipped.map(({x, y}) => `${x}px ${y}px`).join(', ')})`;
+                }
             });
         }
         this.tileLayer.addTo(this.map);
@@ -834,6 +885,16 @@ class MapManager {
         MapManager.releaseTileBlob(element);
         element.dataset.blob = blob;
         element.src = blob;
+    }
+
+    static polygonArea(points) {
+        let twice = 0;
+        for (let i = 0; i < points.length; i++) {
+            const a = points[i];
+            const b = points[(i + 1) % points.length];
+            twice += a.x * b.y - b.x * a.y;
+        }
+        return Math.abs(twice) / 2;
     }
 
     static releaseTileBlob(element) {
@@ -1087,16 +1148,16 @@ class MapManager {
             const [rotatedX, rotatedZ] = MapManager.rotateCell(this.rotation, x, z);
             const screenX = (rotatedX - rotatedZ) * half;
             const screenY = (rotatedX + rotatedZ) * quarter - height * half;
-            return L.latLng(-screenY * units, screenX * units);
+            return new LatLng(-screenY * units, screenX * units);
         }
 
         const scale = this.mapUnitsPerBlock;
-        return L.latLng(-z * scale, x * scale);
+        return new LatLng(-z * scale, x * scale);
     }
 
     project(x, y, z) {
         if (!this.isIsometric()) {
-            return L.latLng(-z * this.mapUnitsPerBlock, x * this.mapUnitsPerBlock);
+            return new LatLng(-z * this.mapUnitsPerBlock, x * this.mapUnitsPerBlock);
         }
         let across;
         let down;
@@ -1119,7 +1180,7 @@ class MapManager {
         }
         const half = this.isometric.blockWidth / 2;
         const units = this.isoMapUnitsPerPixel();
-        return L.latLng(-((down * half) / 2 - (y - 1) * half) * units, across * half * units);
+        return new LatLng(-((down * half) / 2 - (y - 1) * half) * units, across * half * units);
     }
 
     latLngToBlock(latLng) {
@@ -1158,8 +1219,9 @@ class MapManager {
     }
 
     mark(x, z, y) {
-        const icon = L.divIcon({className: 'map-mark', iconSize: [64, 64]});
-        const mark = L.marker(this.blockToLatLng(x, z, y), {icon, interactive: false, keyboard: false}).addTo(this.map);
+        const icon = new DivIcon({className: 'map-mark', iconSize: [64, 64]});
+        const mark = new Marker(this.blockToLatLng(x, z, y), {icon, interactive: false, keyboard: false});
+        mark.addTo(this.map);
         mark.getElement().addEventListener('animationend', (event) => !event.pseudoElement && mark.remove());
     }
 

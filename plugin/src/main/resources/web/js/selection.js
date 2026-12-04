@@ -1,3 +1,4 @@
+import {CircleMarker, DivIcon, LayerGroup, LineUtil, Marker, Polygon, Polyline} from '../vendor/leaflet/leaflet.js';
 import {accountManager} from './account.js';
 import {MAC, numbers, t} from './i18n.js';
 import {mapManager} from './map.js';
@@ -171,7 +172,7 @@ class ChunkSelection {
             if (!this.world || !event.isPrimary || ignored(event)) {
                 return;
             }
-            const point = map.mouseEventToContainerPoint(event);
+            const point = map.pointerEventToContainerPoint(event);
             if (event.button === 2) {
                 this.pan = point;
             } else if (event.button === 0) {
@@ -182,7 +183,7 @@ class ChunkSelection {
             if (!event.isPrimary || !this.world) {
                 return;
             }
-            const point = map.mouseEventToContainerPoint(event);
+            const point = map.pointerEventToContainerPoint(event);
             if (this.pan) {
                 map.panBy(this.pan.subtract(point), {animate: false});
                 this.pan = point;
@@ -424,7 +425,7 @@ class ChunkSelection {
         for (let i = 0; i < screen.length - (closed ? 0 : 1); i++) {
             const a = screen[i];
             const b = screen[(i + 1) % screen.length];
-            if (L.LineUtil.pointToSegmentDistance(point, a, b) <= HANDLE_PIXELS / 2) {
+            if (LineUtil.pointToSegmentDistance(point, a, b) <= HANDLE_PIXELS / 2) {
                 return i;
             }
         }
@@ -829,7 +830,7 @@ class ChunkSelection {
     squares(chunks, style) {
         return chunks.length === 0
             ? null
-            : L.polygon(
+            : new Polygon(
                   chunks.map(([x, z]) => [this.square(x, z)]),
                   {interactive: false, ...style}
               );
@@ -860,7 +861,7 @@ class ChunkSelection {
     }
 
     othersLayer() {
-        const group = L.layerGroup();
+        const group = new LayerGroup();
         for (const other of regionManager.regions) {
             if (other.id === this.editing?.id || !other.chunks) {
                 continue;
@@ -868,7 +869,7 @@ class ChunkSelection {
             const owned = new Map(other.chunks.map(([x, z]) => [cell(x, z), [x, z]]));
             const color = other.color ?? LINE;
             group.addLayer(
-                L.polygon(
+                new Polygon(
                     trace(owned).map((ring) => corners(ring).map(([x, z]) => this.level(x, z, owned))),
                     {
                         color,
@@ -883,10 +884,10 @@ class ChunkSelection {
             if (other.label) {
                 const [x, z] = other.label;
                 group.addLayer(
-                    L.marker(this.level(x, z, owned), {
+                    new Marker(this.level(x, z, owned), {
                         interactive: false,
                         keyboard: false,
-                        icon: L.divIcon({
+                        icon: new DivIcon({
                             className: 'region-name-icon',
                             html: element('span', 'region-name', other.name || t('regions.unnamed')),
                             iconSize: null
@@ -909,7 +910,7 @@ class ChunkSelection {
         const color = this.paintColor();
         const marker = this.kind === 'area' || this.kind === 'line';
         const rings = this.stroke ? trace(chunks) : this.outlines();
-        return L.polygon(
+        return new Polygon(
             rings.map((ring) => this.draped(corners(ring))?.flat() ?? ring.map(([x, z]) => this.level(x, z, chunks))),
             {
                 color,
@@ -942,7 +943,7 @@ class ChunkSelection {
             return null;
         }
         const color = this.paintColor();
-        return L.layerGroup(
+        return new LayerGroup(
             [
                 this.squares([...stroke.added.values()], {stroke: false, fillColor: color, fillOpacity: 0.45}),
                 this.squares([...stroke.removed.values()], {
@@ -958,7 +959,7 @@ class ChunkSelection {
     previewLayer() {
         const outline = this.outline();
         if (outline && outline.length > 1) {
-            return L.polygon(
+            return new Polygon(
                 outline.map(([x, z]) => this.level(x, z)),
                 {
                     color: this.stroke.erase ? ERASE : LINE,
@@ -976,7 +977,7 @@ class ChunkSelection {
         const footprint = this.footprint(hover.x, hover.z);
         const taken = erase ? [] : footprint.filter(([x, z]) => this.taken(x, z));
         const free = erase ? footprint : footprint.filter(([x, z]) => !this.taken(x, z));
-        return L.layerGroup(
+        return new LayerGroup(
             [
                 this.squares(free, {
                     color: erase ? ERASE : LINE,
@@ -995,18 +996,18 @@ class ChunkSelection {
             return null;
         }
         const color = this.paintColor();
-        const group = L.layerGroup();
+        const group = new LayerGroup();
         if (this.kind === 'line') {
             const path = this.smooth && this.points.length > 2 ? spline(this.points) : this.points;
             group.addLayer(
-                L.polyline(
+                new Polyline(
                     path.map(([x, z]) => this.ground(x, z)),
                     {color, weight: 3, interactive: false}
                 )
             );
         } else {
             group.addLayer(
-                L.polygon(this.draped(this.points)?.flat() ?? this.points.map(([x, z]) => this.ground(x, z)), {
+                new Polygon(this.draped(this.points)?.flat() ?? this.points.map(([x, z]) => this.ground(x, z)), {
                     color,
                     weight: 2,
                     fillColor: color,
@@ -1017,7 +1018,7 @@ class ChunkSelection {
         }
         for (const handle of this.handles()) {
             group.addLayer(
-                L.circleMarker(handle, {
+                new CircleMarker(handle, {
                     radius: 4,
                     color: '#000',
                     weight: 1,

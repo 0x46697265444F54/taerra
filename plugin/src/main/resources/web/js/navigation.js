@@ -1,3 +1,4 @@
+import {DivIcon, LatLng, LayerGroup, Marker, Polyline} from '../vendor/leaflet/leaflet.js';
 import {accountManager} from './account.js';
 import {numbers, t} from './i18n.js';
 import {mapManager, pixelPath} from './map.js';
@@ -126,10 +127,15 @@ class NavigationManager {
         body.className = 'navigation-target';
         body.style.color = target.color;
         body.innerHTML = TARGET_SVG;
-        this.marker = L.marker(mapManager.blockToLatLng(target.x, target.z, target.y ?? undefined), {
+        this.marker = new Marker(mapManager.blockToLatLng(target.x, target.z, target.y ?? undefined), {
             pane: 'waypoints',
             interactive: false,
-            icon: L.divIcon({className: 'navigation-target-icon', html: body, iconSize: [21, 21], iconAnchor: [10, 10]})
+            icon: new DivIcon({
+                className: 'navigation-target-icon',
+                html: body,
+                iconSize: [21, 21],
+                iconAnchor: [10, 10]
+            })
         }).addTo(mapManager.getMap());
     }
 
@@ -172,15 +178,15 @@ class NavigationManager {
         const map = mapManager.getMap();
         if (!this.line) {
             const shared = {pane: 'navigation', interactive: false, lineCap: 'butt', lineJoin: 'miter'};
-            this.line = L.layerGroup([
-                L.polyline([from, to], {...shared, className: 'navigation-line__edge', weight: 6}),
-                L.polyline([from, to], {...shared, className: 'navigation-line', weight: 2, dashArray: '6 6'})
+            this.line = new LayerGroup([
+                new Polyline([from, to], {...shared, className: 'navigation-line__edge', weight: 6}),
+                new Polyline([from, to], {...shared, className: 'navigation-line', weight: 2, dashArray: '6 6'})
             ]).addTo(map);
-            this.badge = L.marker(from, {
+            this.badge = new Marker(from, {
                 pane: 'navigation-badge',
                 interactive: false,
                 keyboard: false,
-                icon: L.divIcon({className: 'navigation-distance', html: '<span></span>', iconSize: null})
+                icon: new DivIcon({className: 'navigation-distance', html: '<span></span>', iconSize: null})
             }).addTo(map);
         }
         const start = map.latLngToLayerPoint(from);
@@ -194,7 +200,7 @@ class NavigationManager {
             layer.setLatLngs(trimmed);
             layer.getElement()?.style.setProperty('--marker', this.target.color);
         });
-        const mid = L.latLng((from.lat + to.lat) / 2, (from.lng + to.lng) / 2);
+        const mid = new LatLng((from.lat + to.lat) / 2, (from.lng + to.lng) / 2);
         this.badge.setLatLng(mid);
         const body = this.badge.getElement();
         if (body) {

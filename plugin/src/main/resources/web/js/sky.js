@@ -1,3 +1,4 @@
+import {Control, DomEvent, DomUtil} from '../vendor/leaflet/leaflet.js';
 import {t} from './i18n.js';
 import {mapManager, pixelPath} from './map.js';
 import {element} from './ui.js';
@@ -134,12 +135,12 @@ class SkyManager {
         this.menu.popover = 'auto';
         this.menu.setAttribute('aria-label', t('sky.title'));
         document.body.append(this.menu);
-        this.button = L.DomUtil.create('button', 'map-btn sky');
+        this.button = DomUtil.create('button', 'map-btn sky');
         this.button.type = 'button';
         this.button.hidden = true;
         this.button.setAttribute('popovertarget', 'sky-menu');
-        L.DomEvent.disableClickPropagation(this.button);
-        new (L.Control.extend({onAdd: () => this.button}))({position: 'topright'}).addTo(mapManager.getMap());
+        DomEvent.disableClickPropagation(this.button);
+        Object.assign(new Control({position: 'topright'}), {onAdd: () => this.button}).addTo(mapManager.getMap());
         this.menu.addEventListener('beforetoggle', (event) => {
             if (event.newState === 'open') {
                 this.menu.style.visibility = 'hidden';

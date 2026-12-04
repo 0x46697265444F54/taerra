@@ -1,3 +1,13 @@
+import {
+    DivIcon,
+    DomEvent,
+    FeatureGroup,
+    LatLngBounds,
+    LayerGroup,
+    Marker,
+    Polygon,
+    Polyline
+} from '../vendor/leaflet/leaflet.js';
 import {dates, numbers, plurals, t} from './i18n.js';
 import {accountManager} from './account.js';
 import {mapManager, pixelPath} from './map.js';
@@ -149,7 +159,7 @@ function smoothed(heights) {
 }
 
 function togglePopup(event) {
-    L.DomEvent.stop(event);
+    DomEvent.stop(event);
     if (this.isPopupOpen()) {
         this.closePopup();
     } else {
@@ -158,7 +168,7 @@ function togglePopup(event) {
 }
 
 function hoverable(layer, over, out) {
-    return layer.on('mouseover', () => layer.setStyle(over)).on('mouseout', () => layer.setStyle(out));
+    return layer.on('pointerover', () => layer.setStyle(over)).on('pointerout', () => layer.setStyle(out));
 }
 
 function signedArea(ring) {
@@ -565,7 +575,7 @@ class MarkerManager {
         this.groups = new Map();
         this.entries = [];
         for (const layer of this.layers) {
-            const group = (keep && groups.get(layer.id)) || L.layerGroup();
+            const group = (keep && groups.get(layer.id)) || new LayerGroup();
             if (keep) {
                 groups.delete(layer.id);
             }
@@ -680,7 +690,7 @@ class MarkerManager {
                 : marker.type === 'line'
                   ? marker.points
                   : [marker.position];
-        return L.latLngBounds(points.map(([x, y, z]) => mapManager.project(x, y, z)));
+        return new LatLngBounds(points.map(([x, y, z]) => mapManager.project(x, y, z)));
     }
 
     draw(marker, layer) {
@@ -691,7 +701,7 @@ class MarkerManager {
             case 'point': {
                 const [x, y, z] = marker.position;
                 const position = mapManager.project(x, y, z);
-                const point = L.marker(position, {pane: 'waypoints', riseOnHover: true});
+                const point = new Marker(position, {pane: 'waypoints', riseOnHover: true});
                 if (marker.label) {
                     point.on('add', () => point.getElement()?.setAttribute('aria-label', marker.label));
                 }
@@ -704,12 +714,12 @@ class MarkerManager {
                 const {halo, weight} = this.look;
                 return this.labeled(
                     marker,
-                    L.featureGroup([
+                    new FeatureGroup([
                         ...(halo
-                            ? [L.polyline(points, {color: '#000', opacity: 0.45, weight: 7, interactive: false})]
+                            ? [new Polyline(points, {color: '#000', opacity: 0.45, weight: 7, interactive: false})]
                             : []),
                         hoverable(
-                            L.polyline(points, {
+                            new Polyline(points, {
                                 color,
                                 weight: 3 + weight,
                                 dashArray
@@ -781,7 +791,7 @@ class MarkerManager {
                 const facesLeft = (flat[next].lat - flat[i].lat) * (flat[next].lng - flat[i].lng) < 0;
                 const crest = side.map(([x, , z]) => mapManager.project(x, maxY, z)).reverse();
                 walls.push(
-                    L.polygon([...(ring === 0 ? base : holeBases[ring - 1])[i], ...crest], {
+                    new Polygon([...(ring === 0 ? base : holeBases[ring - 1])[i], ...crest], {
                         color,
                         weight: 1,
                         opacity: this.look.wallLine,
@@ -800,7 +810,7 @@ class MarkerManager {
             [
                 ...(this.look.halo
                     ? [
-                          L.polygon(groundLines, {
+                          new Polygon(groundLines, {
                               color: '#000',
                               opacity: 0.4,
                               weight: 4,
@@ -809,7 +819,7 @@ class MarkerManager {
                           })
                       ]
                     : []),
-                L.polygon(groundLines, {
+                new Polygon(groundLines, {
                     color,
                     weight: 2 + this.look.weight,
                     opacity: 0.9 * (marker.muted ? MUTED : 1),
@@ -833,7 +843,7 @@ class MarkerManager {
             ...(this.far || !halo || marker.muted
                 ? []
                 : [
-                      L.polygon([face, ...holes], {
+                      new Polygon([face, ...holes], {
                           color: '#000',
                           opacity: 0.4,
                           weight: 5,
@@ -846,7 +856,7 @@ class MarkerManager {
         const outline = {color, weight: stroke, opacity: (this.far ? 0.7 : 1) * (marker.muted ? MUTED : 1), dashArray};
         const surface = marker.hollow
             ? hoverable(
-                  L.polyline(
+                  new Polyline(
                       [face, ...holes].map((ring) => [...ring, ring[0]]),
                       outline
                   ),
@@ -854,7 +864,7 @@ class MarkerManager {
                   {weight: stroke}
               )
             : hoverable(
-                  L.polygon([face, ...holes], {...outline, fillColor: color, fillOpacity: fill}),
+                  new Polygon([face, ...holes], {...outline, fillColor: color, fillOpacity: fill}),
                   {fillOpacity: hoverFill},
                   {fillOpacity: fill}
               );
@@ -872,18 +882,23 @@ class MarkerManager {
                 shown = null;
             };
             surface
-                .on('mouseover', () => {
+                .on('pointerover', () => {
                     const flag = element('span', 'region-flag', hoverLabel);
                     flag.style.setProperty('--marker', color);
-                    shown = L.marker(top, {
+                    shown = new Marker(top, {
                         pane: 'waypoints',
                         interactive: false,
-                        icon: L.divIcon({className: 'region-flag-icon', html: flag, iconSize: null, iconAnchor: [1, 0]})
+                        icon: new DivIcon({
+                            className: 'region-flag-icon',
+                            html: flag,
+                            iconSize: null,
+                            iconAnchor: [1, 0]
+                        })
                     }).addTo(mapManager.getMap());
                 })
-                .on('mouseout remove', hide);
+                .on('pointerout remove', hide);
         }
-        return L.featureGroup(parts);
+        return new FeatureGroup(parts);
     }
 
     labeled(marker, layer) {
@@ -923,7 +938,7 @@ class MarkerManager {
                 show: (shown) => label.classList.toggle('is-hidden', !shown)
             });
         }
-        return L.divIcon({
+        return new DivIcon({
             className: 'waypoint-icon',
             html: body,
             iconSize: [width, height],

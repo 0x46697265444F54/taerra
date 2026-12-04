@@ -1,3 +1,4 @@
+import {DivIcon, LatLng, Marker} from '../vendor/leaflet/leaflet.js';
 import {accountManager, FALLBACK_AVATAR} from './account.js';
 import {numbers, t} from './i18n.js';
 import {mapManager, pixelPath} from './map.js';
@@ -230,13 +231,13 @@ class PlayerManager {
         entry.facing = element('span', 'player-marker__facing');
         entry.facing.innerHTML = FACING_SVG;
         entry.body.append(entry.facing, avatar(player, 24));
-        const icon = L.divIcon({
+        const icon = new DivIcon({
             className: 'player-marker',
             iconSize: [28, 28],
             popupAnchor: [0, -18],
             html: entry.body
         });
-        entry.marker = L.marker(located(player) ? this.latLng(player) : [0, 0], {icon, title: player.name}).bindPopup(
+        entry.marker = new Marker(located(player) ? this.latLng(player) : [0, 0], {icon, title: player.name}).bindPopup(
             () => this.popup(entry.player),
             {className: 'marker-popup-frame'}
         );
@@ -270,7 +271,9 @@ class PlayerManager {
         entry.button.addEventListener('pointerleave', () => spot(false));
         entry.button.addEventListener('focus', () => spot(true));
         entry.button.addEventListener('blur', () => spot(false));
-        entry.marker.on('mouseover', () => spot(true)).on('mouseout', () => spot(false));
+        entry.marker
+            .on('pointerover', ({originalEvent}) => originalEvent.pointerType === 'mouse' && spot(true))
+            .on('pointerout', () => spot(false));
 
         this.entries.set(player.uuid, entry);
         return entry;
@@ -343,7 +346,7 @@ class PlayerManager {
                 continue;
             }
             const progress = Math.min(1, Math.max(0, (now - glide.start) / GLIDE_MILLIS));
-            const latLng = L.latLng(
+            const latLng = new LatLng(
                 glide.from.lat + (glide.to.lat - glide.from.lat) * progress,
                 glide.from.lng + (glide.to.lng - glide.from.lng) * progress
             );
